@@ -34,7 +34,7 @@ Persistent source of truth for verified project status.
 | SQLite / FTS5 | `3.45.3` (FTS5 verified `OK`) |
 | Node.js / npm | `v26.15.0` / `11.21.3` (React 18 + Vite 6 installed, `0` vulnerabilities) |
 | Ollama | `0.40.24` running (`qwen3.5:4b` 3.3 GB default LLM, `qwen3:4b` 2.5 GB, **`bge-m3` 1.2 GB** multilingual embeddings). `11/11` chunks indexed in SQLite. |
-| Java / Android SDK | **Not installed** (Android APK build pending SDK setup) |
+| Java / Android SDK | **Not installed** (`winget v1.30.320` available; `java`, `javac`, `adb`, Android Studio, `ANDROID_HOME` verified absent on 2026-12-21) |
 
 ---
 
@@ -70,7 +70,8 @@ Persistent source of truth for verified project status.
 - [x] Auto `bge-m3` embedding hook on document upload (`backend/app/ingestion/pipeline.py`, `UploadResponse`, `KnowledgeView.jsx`) with graceful offline fallback
 - [x] Batch folder ingestion CLI (`scripts/ingest_folder.py`) supporting `--dir`, `--recursive`, `--dry-run`, `--no-embed`, `--review-status`, and SHA-256 deduplication
 - [x] Windows release candidate assets: `scripts/doctor.ps1`, polished `scripts/start_veda.ps1`, `.env.example`, and `docs/RELEASE_NOTES_v1.0-rc1.md`
-- [x] Automated tests: `pytest backend/tests -v` → **29 passed**
+- [x] Standalone Android core foundation: `docs/architecture/ANDROID_ARCHITECTURE.md`, `mobile/README.md`, `deviceProfile.js`, `safety.js`, `knowledgeLoader.js` (`.vedapkg.json` compatible), and `mobile/tests/core.test.js` (`4/4` passing via `node --test`, added to GitHub Actions CI)
+- [x] Automated tests: `pytest backend/tests -v` → **29 passed** | `npm --prefix mobile test` → **4 passed**
 - [x] Production frontend build: `npm --prefix frontend run build` → **verified**
 
 - [x] Pulled **`bge-m3`** (`1.2 GB`) locally via Ollama, indexed `11/11` SQLite chunks, calibrated cosine threshold `>= 0.45` (unsupported max `0.309` vs supported min `0.624`)

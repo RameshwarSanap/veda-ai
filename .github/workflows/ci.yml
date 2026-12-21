@@ -32,3 +32,14 @@ jobs:
         run: npm --prefix frontend ci
       - name: Build production bundle
         run: npm --prefix frontend run build
+
+  mobile-core-tests:
+    name: Mobile Core Tests (Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run mobile core unit tests
+        run: npm --prefix mobile test

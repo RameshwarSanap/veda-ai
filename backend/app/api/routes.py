@@ -17,7 +17,11 @@ from app.database.db import (
     update_settings_map,
     utc_now_iso,
 )
-from app.embeddings.service import reindex_all_chunks
+from app.embeddings.service import (
+    detect_available_embed_model,
+    embed_text_local,
+    reindex_all_chunks,
+)
 from app.evaluation.runner import run_evaluation
 from app.inference.ollama_client import check_ollama_status
 from app.ingestion.ocr import is_tesseract_available
@@ -149,13 +153,37 @@ def search(
     settings = _settings(request)
     persisted = get_settings_map(settings.db_path)
     detected_lang = detect_language(q, hint=None if language == "auto" else language)
+    active_mode = persisted.get("retrieval_mode", "hybrid")
+    query_embedding: list[float] | None = None
+    if active_mode == "hybrid":
+        with get_connection(settings.db_path) as conn:
+            has_embeddings = int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM document_chunks WHERE embedding_json IS NOT NULL"
+                ).fetchone()[0]
+            ) > 0
+        if has_embeddings:
+            embed_tag = detect_available_embed_model(
+                settings.ollama_base_url,
+                preferred=persisted.get("embedding_model", settings.ollama_embed_model),
+                timeout=0.8,
+            )
+            if embed_tag:
+                query_embedding = embed_text_local(
+                    settings.ollama_base_url,
+                    embed_tag,
+                    q,
+                    timeout=10.0,
+                )
+
     chunks, executed_mode = retrieve_chunks(
         db_path=settings.db_path,
         query=q,
         category=category or None,
         top_k=top_k,
-        mode=persisted.get("retrieval_mode", "hybrid"),
+        mode=active_mode,
         approved_only=approved_only,
+        query_embedding=query_embedding,
     )
     items = [
         SearchResultItem(
@@ -497,6 +525,8 @@ def run_benchmark(
             db_path=settings.db_path,
             retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
             top_k=top_k,
+            ollama_base_url=settings.ollama_base_url,
+            embedding_model=persisted.get("embedding_model", settings.ollama_embed_model),
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

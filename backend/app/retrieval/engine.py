@@ -260,7 +260,9 @@ def _vector_search(
         except (TypeError, ValueError):
             continue
         sim = _cosine_similarity(query_embedding, vec)
-        if sim > 0.2:
+        # Calibrated against measured bge-m3 scores on local KB:
+        # unsupported queries peaked at ~0.309 while supported EN/HI/MR queries scored 0.624-0.698.
+        if sim >= 0.45:
             scored.append((row, sim))
     scored.sort(key=lambda item: -item[1])
     return scored[:candidate_limit]

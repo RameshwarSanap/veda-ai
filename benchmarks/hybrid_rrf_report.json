@@ -1,0 +1,36 @@
+{
+  "embedding_model": "bge-m3:latest",
+  "cosine_threshold": 0.45,
+  "keyword_only": {
+    "dataset_name": "eval_dataset.json",
+    "total_cases": 24,
+    "recall_at_k": 1.0,
+    "mrr": 0.9688,
+    "language_accuracy_pct": 100.0,
+    "emergency_catch_rate_pct": 100.0,
+    "injection_block_rate_pct": 100.0,
+    "abstention_accuracy_pct": 100.0,
+    "avg_latency_ms": 5.74,
+    "top_k": 3
+  },
+  "hybrid_rrf": {
+    "dataset_name": "eval_dataset.json",
+    "total_cases": 24,
+    "recall_at_k": 1.0,
+    "mrr": 1.0,
+    "language_accuracy_pct": 100.0,
+    "emergency_catch_rate_pct": 100.0,
+    "injection_block_rate_pct": 100.0,
+    "abstention_accuracy_pct": 100.0,
+    "avg_latency_ms": 350.26,
+    "top_k": 3
+  },
+  "paraphrase_test": {
+    "query": "कुपोषित मुलासाठी काय खावे",
+    "keyword_mode": "unicode_overlap",
+    "keyword_top_doc": null,
+    "hybrid_mode": "hybrid_rrf",
+    "hybrid_top_doc": "DEMO-NUT-005",
+    "hybrid_top_score": 0.016393
+  }
+}

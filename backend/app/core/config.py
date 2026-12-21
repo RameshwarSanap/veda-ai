@@ -29,7 +29,7 @@ class Settings:
     frontend_dist_dir: Path = Path(os.getenv("VEDA_FRONTEND_DIST", str(DEFAULT_FRONTEND_DIST)))
     ollama_base_url: str = os.getenv("VEDA_OLLAMA_URL", "http://127.0.0.1:11434")
     ollama_model: str = os.getenv("VEDA_OLLAMA_MODEL", "qwen3.5:4b")
-    ollama_embed_model: str = os.getenv("VEDA_EMBED_MODEL", "")
+    ollama_embed_model: str = os.getenv("VEDA_EMBED_MODEL", "bge-m3")
     ollama_timeout_seconds: float = float(os.getenv("VEDA_OLLAMA_TIMEOUT", "60"))
     max_upload_bytes: int = int(os.getenv("VEDA_MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
     allowed_extensions: tuple[str, ...] = (".pdf", ".txt", ".md")

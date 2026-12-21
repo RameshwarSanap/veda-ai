@@ -7,9 +7,9 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-21
-- **Current Version:** `1.4.0-dev` (CI + Architecture/Setup/User Docs + Cross-lingual Grounding Fix)
-- **Current Milestone:** `26/26` tests, CI workflow ready, docs complete, live EN & MR `qwen3.5:4b` RAG verified offline
-- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `8365660`; `v1.1–v1.4` changes ready to commit)
+- **Current Version:** `1.5.0-dev` (True Semantic Hybrid RRF with `bge-m3` + calibrated cosine threshold + measured comparison report)
+- **Current Milestone:** `bge-m3` (`1.2 GB`) pulled, `11/11` chunks indexed, `MRR` improved `0.9688 → 1.0000`, Marathi zero-keyword paraphrase fixed (`null → DEMO-NUT-005`)
+- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` synced; `v1.5` Hybrid RRF changes ready to commit)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
@@ -33,7 +33,7 @@ Persistent source of truth for verified project status.
 | Python | `3.13.2` (`.venv` created with FastAPI, Uvicorn, Pydantic, PyMuPDF, httpx, pytest) |
 | SQLite / FTS5 | `3.45.3` (FTS5 verified `OK`) |
 | Node.js / npm | `v26.15.0` / `11.21.3` (React 18 + Vite 6 installed, `0` vulnerabilities) |
-| Ollama | `0.40.24` running (`qwen3:4b` 2.5 GB & `qwen3.5:4b` 3.3 GB installed). Warm CPU speed for `qwen3:4b`: **`18.4 tok/s`** (`2.9 GB` RAM, `100% CPU`). Note: `qwen3:4b` thinking mode exceeded 60s timeout on full RAG prompt; automatic extractive fallback verified cleanly. |
+| Ollama | `0.40.24` running (`qwen3.5:4b` 3.3 GB default LLM, `qwen3:4b` 2.5 GB, **`bge-m3` 1.2 GB** multilingual embeddings). `11/11` chunks indexed in SQLite. |
 | Java / Android SDK | **Not installed** (Android APK build pending SDK setup) |
 
 ---
@@ -70,24 +70,28 @@ Persistent source of truth for verified project status.
 - [x] Automated tests: `pytest backend/tests -v` → **26 passed**
 - [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.58s`)**
 
-## Measured Starter Benchmark (24-case `demo_unverified` dataset, `top_k=3`)
+- [x] Pulled **`bge-m3`** (`1.2 GB`) locally via Ollama, indexed `11/11` SQLite chunks, calibrated cosine threshold `>= 0.45` (unsupported max `0.309` vs supported min `0.624`)
+- [x] Enabled **True Hybrid RRF** across `/api/chat`, `/api/chat/stream`, `/api/search`, and `/api/evaluation/run`
+- [x] Saved side-by-side comparison report to `benchmarks/hybrid_rrf_report.json`
 
-| Metric | Measured Value |
-| --- | --- |
-| `Recall@3` | `1.0000` (`100.0%`) |
-| `MRR` | `0.9688` |
-| Language Accuracy (EN/HI/MR) | `100.0%` |
-| Emergency Catch Rate | `100.0%` |
-| Prompt Injection Block Rate | `100.0%` |
-| Abstention Accuracy | `100.0%` |
-| Avg Retrieval Latency | `6.37 ms` |
+## Measured Benchmark: Keyword Only vs True Hybrid RRF (`bge-m3`, `top_k=3`)
+
+| Metric | Keyword Only (`FTS5 BM25`) | Hybrid RRF (`FTS5 + bge-m3`) |
+| --- | --- | --- |
+| `Recall@3` | `1.0000` (`100.0%`) | `1.0000` (`100.0%`) |
+| `MRR` | `0.9688` | **`1.0000`** |
+| Language Accuracy (EN/HI/MR) | `100.0%` | `100.0%` |
+| Emergency Catch Rate | `100.0%` | `100.0%` |
+| Prompt Injection Block Rate | `100.0%` | `100.0%` |
+| Abstention Accuracy | `100.0%` | `100.0%` |
+| Avg Latency | `5.74 ms` | `350.26 ms` |
+| Zero-keyword MR paraphrase (`कुपोषित मुलासाठी काय खावे`) | `null` (miss) | **`DEMO-NUT-005`** (`hybrid_rrf`) |
 
 *Note: Starter 24-case dataset over 8 `demo_unverified` docs only; not a substitute for the full 300-question official-corpus evaluation or clinical validation.*
 
 ## Remaining Gaps / Future Enhancements (Honest Status)
 
-- [ ] Commit & push `v1.1–v1.4` changes to `origin/main` (triggers first GitHub Actions CI run)
-- [ ] Pull local multilingual embedding model (`ollama pull bge-m3` or `nomic-embed-text`) and click **Reindex Local Embeddings** in Settings to activate full semantic RRF
+- [ ] Commit & push `v1.5` True Hybrid RRF changes & `benchmarks/hybrid_rrf_report.json` to `origin/main`
 - [ ] Ingest verified official MoHFW/NHM/WHO/ICMR documents (replace `demo_unverified` placeholders)
 - [ ] Add OCR (Tesseract) for scanned image-only PDFs
 - [ ] Integrate local multilingual embedding model (`intfloat/multilingual-e5-small`) + FAISS index for active semantic RRF

@@ -23,6 +23,7 @@ export default function KnowledgeView({
   const [reviewer, setReviewer] = useState("");
   const [reviewStatus, setReviewStatus] = useState("approved");
   const [reviewMsg, setReviewMsg] = useState("");
+  const [pkgMsg, setPkgMsg] = useState("");
 
   async function loadDocuments() {
     setLoading(true);
@@ -115,14 +116,60 @@ export default function KnowledgeView({
     }
   }
 
+  async function handleArchive() {
+    if (!activeDoc) return;
+    if (!window.confirm(`Archive '${activeDoc.doc_id}' and remove it from active search?`)) return;
+    setError("");
+    setReviewMsg("");
+    try {
+      const res = await api.archiveDocument(activeDoc.doc_id);
+      setReviewMsg(res.message);
+      setActiveDoc(null);
+      const list = await loadDocuments();
+      if (list.length > 0) await openDocument(list[0].doc_id, null);
+      onDocumentsChanged?.();
+    } catch (err) {
+      setError(err.message || "Could not archive document.");
+    }
+  }
+
+  async function handleImportPackage(e) {
+    const pkgFile = e.target.files?.[0];
+    if (!pkgFile) return;
+    setError("");
+    setPkgMsg("");
+    try {
+      const form = new FormData();
+      form.append("file", pkgFile);
+      const res = await api.importPackage(form);
+      setPkgMsg(res.message);
+      await loadDocuments();
+      onDocumentsChanged?.();
+    } catch (err) {
+      setError(err.message || "Knowledge package import failed.");
+    } finally {
+      e.target.value = "";
+    }
+  }
+
   return (
     <>
       <div className="page-header">
         <div>
           <h2>Knowledge Base & Document Viewer</h2>
-          <p>Inspect page-level sources and ingest verified local PDF, TXT, or Markdown guidelines.</p>
+          <p>Inspect page-level sources, ingest PDF/TXT/MD, and export/import SHA-256 verified offline packages.</p>
+        </div>
+        <div className="controls-row">
+          <a className="btn btn-secondary btn-sm" href={api.exportPackageUrl()} download>
+            Export .vedapkg.json
+          </a>
+          <label className="btn btn-secondary btn-sm" style={{ margin: 0 }}>
+            Import Package
+            <input type="file" accept=".json" style={{ display: "none" }} onChange={handleImportPackage} />
+          </label>
         </div>
       </div>
+      {pkgMsg && <div className="success-banner">{pkgMsg}</div>}
 
       <div className="card">
         <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Upload & Ingest Local Document (.pdf, .txt, .md)</h3>
@@ -254,6 +301,9 @@ export default function KnowledgeView({
                   </select>
                   <button type="submit" className="btn btn-secondary btn-sm">
                     Save Review Status
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleArchive}>
+                    Archive Doc
                   </button>
                 </form>
                 {reviewMsg && <div className="success-banner" style={{ marginTop: 8 }}>{reviewMsg}</div>}

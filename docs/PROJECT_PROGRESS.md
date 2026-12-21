@@ -7,9 +7,9 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-21
-- **Current Version:** `1.1.0-dev` (Full-stack offline RAG + Review workflow + Embedding pipeline + Live Evaluation UI)
-- **Current Milestone:** `v1.1` verified (`19/19` tests, `vite build`, live Ollama `qwen3:4b` benchmarked, starter 24-case benchmark measured)
-- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `8365660`; new `v1.1` changes ready to commit)
+- **Current Version:** `1.2.0-dev` (Live local `qwen3.5:4b` RAG + Grounding Check + Versioned Offline Packages + Archive)
+- **Current Milestone:** First verified live local LLM RAG response (`ollama:qwen3.5:4b`, `85.7%` grounding, zero invalid refs), `22/22` tests, `vite build`
+- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `8365660`; `v1.1` + `v1.2` changes ready to commit)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
@@ -56,8 +56,12 @@ Persistent source of truth for verified project status.
 - [x] Document review & approval workflow (`POST /api/documents/{doc_id}/review`) wired into Knowledge Base Viewer + audit log
 - [x] Local Ollama embedding generator & batch reindexer (`backend/app/embeddings/service.py`, `POST /api/embeddings/reindex`) wired into Settings UI + auto query embedding in RAG pipeline
 - [x] Starter 24-case multilingual evaluation benchmark (`benchmarks/eval_dataset.json`, `backend/app/evaluation/runner.py`, `GET /api/evaluation/run`) + new **Evaluation** React tab
-- [x] Automated tests: `pytest backend/tests -v` → **19 passed** (`7.42s`)
-- [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.52s`)**
+- [x] Claim-to-evidence grounding check & invalid inline citation sanitizer (`backend/app/safety/grounding.py`) + live Grounding % badge in Chat UI
+- [x] Versioned offline knowledge package export/import with SHA-256 integrity verification (`backend/app/packages/manager.py`, `GET /api/packages/export`, `POST /api/packages/import`) + UI buttons
+- [x] Document archive / supersession (`POST /api/documents/{doc_id}/archive`) cleaning active FTS5 search index
+- [x] Default local model switched to verified **`qwen3.5:4b`** (`think=False`) — live end-to-end RAG verified (`20.6s`, `GROUNDING: 0.857`, `INVALID_REFS: []`)
+- [x] Automated tests: `pytest backend/tests -v` → **22 passed** (`8.50s`)
+- [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.60s`)**
 
 ## Measured Starter Benchmark (24-case `demo_unverified` dataset, `top_k=3`)
 
@@ -75,8 +79,7 @@ Persistent source of truth for verified project status.
 
 ## Remaining Gaps / Future Enhancements (Honest Status)
 
-- [ ] Commit & push `v1.1` changes to `origin/main`
-- [ ] Pull a fast non-thinking local LLM (`ollama pull gemma3:4b` or `qwen2.5:3b`) for sub-10s grounded CPU generation (since `qwen3:4b` thinking mode timed out >60s on full RAG prompt)
+- [ ] Commit & push `v1.1` + `v1.2` changes to `origin/main`
 - [ ] Pull local multilingual embedding model (`ollama pull bge-m3` or `nomic-embed-text`) and click **Reindex Local Embeddings** in Settings to activate full semantic RRF
 - [ ] Ingest verified official MoHFW/NHM/WHO/ICMR documents (replace `demo_unverified` placeholders)
 - [ ] Add OCR (Tesseract) for scanned image-only PDFs

@@ -15,6 +15,7 @@ from app.inference.ollama_client import (
 )
 from app.multilingual.language import detect_language
 from app.retrieval.engine import RetrievedChunk, retrieve_chunks
+from app.safety.grounding import evaluate_answer_grounding
 from app.safety.validator import (
     check_query_safety,
     get_abstention_message,
@@ -164,23 +165,34 @@ def run_rag_query(
     if not answer_text:
         answer_text = _build_extractive_answer(chunks, detected_lang)
 
-    # Step 5: Verify every attached citation exists in the retrieved passage set
+    # Step 5: Verify every attached citation exists & evaluate lexical grounding
     retrieved_ids = {c.chunk_id for c in chunks}
     raw_citations = [_to_citation(c) for c in chunks]
     valid_ids, _invalid = verify_citations((c.chunk_id for c in raw_citations), retrieved_ids)
     verified_citations = [c for c in raw_citations if c.chunk_id in valid_ids]
+
+    grounding = evaluate_answer_grounding(answer_text, chunks)
+    combined_warning = safety.warning
+    if grounding.low_grounding_warning:
+        combined_warning = (
+            f"{combined_warning} | {grounding.low_grounding_warning}"
+            if combined_warning
+            else grounding.low_grounding_warning
+        )
 
     elapsed = round((time.perf_counter() - start) * 1000, 2)
     return ChatResponse(
         query=request.query,
         detected_language=detected_lang,
         safety_status=safety.status,
-        safety_warning=safety.warning,
+        safety_warning=combined_warning,
         abstained=False,
-        answer=answer_text,
+        answer=grounding.cleaned_text,
         disclaimer=disclaimer,
         citations=verified_citations,
         engine=engine_name,
         retrieval_mode=executed_mode,
         latency_ms=elapsed,
+        groundedness_score=grounding.groundedness_score,
+        invalid_citations_removed=grounding.invalid_inline_refs,
     )

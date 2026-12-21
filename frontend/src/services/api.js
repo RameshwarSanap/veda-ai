@@ -57,4 +57,14 @@ export const api = {
     }),
   runEvaluation: (topK = 3) =>
     request(`/evaluation/run?top_k=${encodeURIComponent(String(topK))}`),
+  archiveDocument: (docId) =>
+    request(`/documents/${encodeURIComponent(docId)}/archive`, {
+      method: "POST",
+    }),
+  importPackage: (formData) =>
+    request("/packages/import", {
+      method: "POST",
+      body: formData,
+    }),
+  exportPackageUrl: () => `${API_BASE}/packages/export`,
 };

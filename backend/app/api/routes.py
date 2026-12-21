@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
+
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import JSONResponse
 
 from app.core.config import Settings
 from app.database.db import (
@@ -17,9 +20,11 @@ from app.evaluation.runner import run_evaluation
 from app.inference.ollama_client import check_ollama_status
 from app.ingestion.pipeline import ingest_document_bytes
 from app.multilingual.language import detect_language
+from app.packages.manager import export_knowledge_package, import_knowledge_package
 from app.rag.pipeline import run_rag_query
 from app.retrieval.engine import retrieve_chunks
 from app.schemas.api import (
+    ArchiveResponse,
     CategoryItem,
     ChatRequest,
     ChatResponse,
@@ -27,6 +32,7 @@ from app.schemas.api import (
     DocumentSummary,
     EvalSummary,
     HealthResponse,
+    PackageImportResponse,
     PageDetail,
     ReindexResponse,
     ReviewRequest,
@@ -177,7 +183,7 @@ def list_documents(
     category: str | None = Query(default=None),
 ) -> list[DocumentSummary]:
     settings = _settings(request)
-    where = "WHERE dv.is_current = 1"
+    where = "WHERE dv.is_current = 1 AND d.supersession_status = 'active'"
     params: list[object] = []
     if category:
         where += " AND hc.name = ?"
@@ -463,3 +469,66 @@ def run_benchmark(
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/packages/export")
+def export_package(
+    request: Request,
+    name: str = Query(default="veda-ai-local-kb", max_length=80),
+    version: str = Query(default="1.0.0", max_length=30),
+):
+    settings = _settings(request)
+    pkg = export_knowledge_package(settings.db_path, package_name=name, package_version=version)
+    filename = f"{name}-{version}.vedapkg.json"
+    return JSONResponse(
+        content=pkg,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/packages/import", response_model=PackageImportResponse)
+async def import_package(request: Request, file: UploadFile = File(...)) -> PackageImportResponse:
+    settings = _settings(request)
+    raw = await file.read()
+    if not raw or len(raw) > settings.max_upload_bytes:
+        raise HTTPException(status_code=400, detail="Package file is empty or exceeds size limit.")
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+        summary = import_knowledge_package(settings.db_path, payload)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid JSON package: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return PackageImportResponse(
+        package_name=summary.package_name,
+        package_version=summary.package_version,
+        checksum_verified=summary.checksum_verified,
+        imported_documents=summary.imported_documents,
+        skipped_duplicates=summary.skipped_duplicates,
+        message=summary.message,
+    )
+
+
+@router.post("/documents/{doc_id}/archive", response_model=ArchiveResponse)
+def archive_document(doc_id: str, request: Request) -> ArchiveResponse:
+    settings = _settings(request)
+    now = utc_now_iso()
+    with get_connection(settings.db_path) as conn:
+        row = conn.execute("SELECT doc_id FROM documents WHERE doc_id = ?", (doc_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+        conn.execute(
+            "UPDATE documents SET supersession_status = 'superseded' WHERE doc_id = ?",
+            (doc_id,),
+        )
+        conn.execute("DELETE FROM chunks_fts WHERE doc_id = ?", (doc_id,))
+        conn.execute(
+            "INSERT INTO audit_records (event_type, detail, created_at) VALUES (?, ?, ?)",
+            ("document_archived", f"doc_id={doc_id}, status=superseded", now),
+        )
+    return ArchiveResponse(
+        doc_id=doc_id,
+        supersession_status="superseded",
+        message=f"Document '{doc_id}' archived and removed from active FTS5 search index.",
+    )

@@ -144,6 +144,11 @@ export default function ChatView({ categories, defaultSettings, onOpenCitation }
                   <span className="badge badge-teal">Lang: {msg.data.detected_language.toUpperCase()}</span>
                   <span className="badge badge-slate">Engine: {msg.data.engine}</span>
                   <span className="badge badge-slate">Retrieval: {msg.data.retrieval_mode}</span>
+                  {typeof msg.data.groundedness_score === "number" && (
+                    <span className={`badge ${msg.data.groundedness_score >= 0.5 ? "badge-green" : "badge-amber"}`}>
+                      Grounding: {Math.round(msg.data.groundedness_score * 100)}%
+                    </span>
+                  )}
                   <span>{msg.data.latency_ms} ms</span>
                   {msg.data.safety_status === "emergency" && (
                     <span className="badge badge-red">EMERGENCY REFERRAL</span>

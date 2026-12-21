@@ -127,9 +127,12 @@ def generate_with_ollama(
         "options": {
             "temperature": 0.1,
             "num_ctx": 4096,
-            "num_predict": 768,
+            "num_predict": 512,
         },
     }
+    if "qwen3.5" in model.lower():
+        # Verified on local Ollama: qwen3.5:4b cleanly suppresses thinking tokens when think=False.
+        payload["think"] = False
 
     try:
         with httpx.Client(timeout=timeout) as client:

@@ -47,6 +47,8 @@ class ChatResponse(BaseModel):
     engine: str
     retrieval_mode: str
     latency_ms: float
+    groundedness_score: float | None = None
+    invalid_citations_removed: list[int] = Field(default_factory=list)
 
 
 class SearchResultItem(BaseModel):
@@ -140,7 +142,7 @@ class SettingsPayload(BaseModel):
     retrieval_mode: str = Field(default="hybrid", pattern="^(hybrid|keyword)$")
     top_k: int = Field(default=4, ge=1, le=10)
     use_local_llm: bool = Field(default=True)
-    ollama_model: str = Field(default="qwen3:4b", min_length=1, max_length=120)
+    ollama_model: str = Field(default="qwen3.5:4b", min_length=1, max_length=120)
     embedding_model: str = Field(default="", max_length=120)
     approved_only: bool = Field(default=False)
 
@@ -202,6 +204,25 @@ class EvalSummary(BaseModel):
     avg_latency_ms: float
     top_k: int
     cases: list[EvalCaseResult] = Field(default_factory=list)
+
+
+class PackageImportResponse(BaseModel):
+    """Result returned after importing an offline .vedapkg.json knowledge bundle."""
+
+    package_name: str
+    package_version: str
+    checksum_verified: bool
+    imported_documents: int
+    skipped_duplicates: int
+    message: str
+
+
+class ArchiveResponse(BaseModel):
+    """Result returned after archiving/superseding a document."""
+
+    doc_id: str
+    supersession_status: str
+    message: str
 
 
 class OllamaStatus(BaseModel):

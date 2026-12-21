@@ -150,7 +150,7 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "retrieval_mode": "hybrid",
     "top_k": "4",
     "use_local_llm": "true",
-    "ollama_model": "qwen3:4b",
+    "ollama_model": "qwen3.5:4b",
     "embedding_model": "",
     "approved_only": "false",
 }

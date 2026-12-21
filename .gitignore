@@ -1,0 +1,80 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/build/
+.npm/
+*.log
+
+# Databases & Local Runtime Data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# AI Models & Weights (never commit large binary weights)
+models/llm/*
+models/embeddings/*
+!models/llm/.gitkeep
+!models/embeddings/.gitkeep
+*.gguf
+*.bin
+*.safetensors
+*.onnx
+*.pt
+*.pth
+
+# Knowledge Base (prevent committing private/restricted docs or large indexes)
+knowledge_base/documents/*
+knowledge_base/processed/*
+knowledge_base/indexes/*
+knowledge_base/packages/*
+
+# Android / Gradle
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Benchmarks & Temp Files
+tmp/
+temp/
+*.tmp
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

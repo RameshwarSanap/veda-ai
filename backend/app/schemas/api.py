@@ -247,6 +247,15 @@ class ArchiveResponse(BaseModel):
     message: str
 
 
+class AuditLogItem(BaseModel):
+    """Non-sensitive administrative audit record."""
+
+    id: int
+    event_type: str
+    detail: str
+    created_at: str
+
+
 class OllamaStatus(BaseModel):
     """Local Ollama runtime availability snapshot."""
 

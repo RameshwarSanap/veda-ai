@@ -86,6 +86,8 @@ export const api = {
     }),
   getDocumentReviews: (docId) =>
     request(`/documents/${encodeURIComponent(docId)}/reviews`),
+  getAdminLogs: (limit = 100) =>
+    request(`/admin/logs?limit=${encodeURIComponent(String(limit))}`),
   reindexEmbeddings: () =>
     request("/embeddings/reindex", {
       method: "POST",

@@ -7,8 +7,8 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-22
-- **Current Version:** `2.0.0-windows` (Complete UI/UX Redesign + Formatted Document Viewer + Light/Dark Theme + Review Audit System)
-- **Current Milestone:** All 6 ASHA-friendly screens built (`Overview`, `AI Health Assistant`, `Health Library`, `Saved Guidance`, `Emergency Guidance`, `Settings`), EN/HI/MR UI switcher, Light/Dark mode, `33/33` backend tests, `vite build` (`1.09s`), port moved to `127.0.0.1:8010`
+- **Current Version:** `2.1.0-windows` (Role-Separated UI: Healthcare Worker vs Administrator/Reviewer + Voice Input + System Audit Logs)
+- **Current Milestone:** Clean two-role UX complete (`34/34` backend tests, `4/4` mobile-core tests, `vite build` `1.08s`)
 - **Android Status:** Intentionally paused per user decision (`OpenJDK 17` located at `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`; Android Studio deferred until user starts the Android chapter)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
@@ -79,7 +79,8 @@ Persistent source of truth for verified project status.
 - [x] **Formatted Document Viewer (`FormattedContent.jsx`)** + ingestion fix (`normalize_document_text()` preserving headings, lists, paragraphs, and Markdown tables — switched from `fitz` to `pymupdf`)
 - [x] **Controlled Medical Review System:** 3-step visual stepper (`Added → Medical Review → Approved`), reviewer role + 3 mandatory verification checkboxes, audit history API (`GET /api/documents/{doc_id}/reviews`)
 - [x] **Saved Guidance** (local offline bookmarks) + dedicated **Emergency Guidance** (`108` ambulance + EN/HI/MR red-flag table) + Developer diagnostics tucked cleanly inside Settings
-- [x] Automated tests: `pytest backend/tests -v` → **33 passed** (`10.16s`) | `npm --prefix mobile test` → **4 passed** | `vite build` → **`1.09s`**
+- [x] **v2.1 Role Separation:** Clean **Healthcare Worker** view (Voice + Text AI Assistant, read-only formatted Health Library, Saved Guidance, Emergency Guidance, simple Language/Theme Settings — zero technical jargon) + dedicated **Administrator / Reviewer Panel** (Document Ingestion, Knowledge Base, Medical Review, AI Evaluation, Model Configuration, System Logs `GET /api/admin/logs`, Offline Packages `.vedapkg.json`)
+- [x] Automated tests: `pytest backend/tests -v` → **34 passed** (`9.85s`) | `npm --prefix mobile test` → **4 passed** | `vite build` → **`1.08s`**
 - [x] Production frontend build: `npm --prefix frontend run build` → **verified**
 
 - [x] Pulled **`bge-m3`** (`1.2 GB`) locally via Ollama, indexed `11/11` SQLite chunks, calibrated cosine threshold `>= 0.45` (unsupported max `0.309` vs supported min `0.624`)

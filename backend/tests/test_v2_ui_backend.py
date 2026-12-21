@@ -63,3 +63,18 @@ def test_review_history_endpoint_records_reviewer_and_notes(tmp_path: Path) -> N
 
         missing = client.get("/api/documents/NO-SUCH-DOC/reviews")
         assert missing.status_code == 404
+
+
+def test_admin_logs_endpoint_returns_audit_trail(tmp_path: Path) -> None:
+    cfg = Settings(
+        db_path=tmp_path / "logs.db",
+        docs_dir=tmp_path / "docs",
+        demo_seed_path=BACKEND_DIR / "app" / "data" / "demo_documents.json",
+        frontend_dist_dir=tmp_path / "no_dist",
+    )
+    with TestClient(create_app(cfg)) as client:
+        resp = client.get("/api/admin/logs", params={"limit": 20})
+        assert resp.status_code == 200
+        rows = resp.json()
+        assert len(rows) >= 1
+        assert rows[0]["event_type"] == "seed_demo_kb"

@@ -32,6 +32,7 @@ from app.rag.pipeline import run_rag_query
 from app.retrieval.engine import retrieve_chunks
 from app.schemas.api import (
     ArchiveResponse,
+    AuditLogItem,
     CategoryItem,
     ChatRequest,
     ChatResponse,
@@ -56,6 +57,34 @@ router = APIRouter(prefix="/api", tags=["veda-ai"])
 
 def _settings(request: Request) -> Settings:
     return request.app.state.settings
+
+
+@router.get("/admin/logs", response_model=list[AuditLogItem])
+def get_admin_logs(
+    request: Request,
+    limit: int = Query(default=100, ge=1, le=500),
+) -> list[AuditLogItem]:
+    """Return non-sensitive administrative audit records for the Admin panel."""
+    settings = _settings(request)
+    with get_connection(settings.db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT id, event_type, detail, created_at
+            FROM audit_records
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+    return [
+        AuditLogItem(
+            id=int(row["id"]),
+            event_type=str(row["event_type"]),
+            detail=str(row["detail"]),
+            created_at=str(row["created_at"]),
+        )
+        for row in rows
+    ]
 
 
 @router.get("/health", response_model=HealthResponse)

@@ -15,8 +15,33 @@ export default function ChatView({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [loading, setLoading] = useState(false);
+  const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const [messages, setMessages] = useState([]);
+
+  function handleVoiceInput() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setError("Voice input is not supported in this browser. Try Chrome or Edge, or type your question.");
+      return;
+    }
+    setError("");
+    const rec = new SpeechRec();
+    rec.lang = uiLang === "hi" ? "hi-IN" : uiLang === "mr" ? "mr-IN" : "en-IN";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    setListening(true);
+    rec.onresult = (event) => {
+      const spoken = event.results?.[0]?.[0]?.transcript || "";
+      if (spoken) setQuery((prev) => (prev ? `${prev} ${spoken}` : spoken));
+    };
+    rec.onerror = () => {
+      setError("Could not hear clearly. Please try speaking again or type your question.");
+      setListening(false);
+    };
+    rec.onend = () => setListening(false);
+    rec.start();
+  }
 
   async function submitQuery(textToSend, forcedCategory = null) {
     const trimmed = String(textToSend || "").trim();
@@ -274,6 +299,15 @@ export default function ChatView({
             }
           }}
         />
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={handleVoiceInput}
+          disabled={loading}
+          title="Speak your question"
+        >
+          {listening ? "Listening..." : "Mic"}
+        </button>
         <button type="submit" className="btn btn-primary" disabled={loading || !query.trim()}>
           {loading ? ui.sending : ui.send}
         </button>

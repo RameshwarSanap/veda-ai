@@ -36,7 +36,7 @@ Persistent source of truth for verified project status.
 | Ollama | `0.40.24` running (`qwen3.5:4b` 3.3 GB default LLM, `qwen3:4b` 2.5 GB, **`bge-m3` 1.2 GB** multilingual embeddings). `11/11` chunks indexed in SQLite. |
 | Java / Android SDK | OpenJDK 17 found at `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot` (`JAVA_HOME` not yet set); Android Studio/SDK/NDK deferred per user plan |
 | Automated Tests | `pytest backend/tests -v` → **`31 passed`** (`12.83s`) \| `npm --prefix mobile test` → **`4 passed`** |
-| Tesseract OCR | **`5.4.0.20240606`** installed at `C:\Program Files\Tesseract-OCR\tesseract.exe` (`eng`, `osd` traineddata; end-to-end scanned PDF OCR verified live!) |
+| Tesseract OCR | **`5.4.0.20240606`** installed at `C:\Program Files\Tesseract-OCR\tesseract.exe`; project-local `knowledge_base/tessdata/` packs verified: **`eng`, `hin`, `mar`** (live `eng+hin+mar` OCR tested!) |
 
 ---
 

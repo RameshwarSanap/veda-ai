@@ -54,6 +54,7 @@ models/embeddings/*
 # Knowledge Base (prevent committing private/restricted docs or large indexes)
 knowledge_base/documents/*
 knowledge_base/raw_pdfs/*
+knowledge_base/tessdata/*
 knowledge_base/processed/*
 knowledge_base/indexes/*
 knowledge_base/packages/*

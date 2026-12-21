@@ -64,7 +64,13 @@ if (Get-Command ollama -ErrorAction SilentlyContinue) {
 
 # 6. Optional Tesseract OCR
 if ((Get-Command tesseract -ErrorAction SilentlyContinue) -or (Test-Path "C:\Program Files\Tesseract-OCR\tesseract.exe")) {
-    Write-Host "[OK]   Tesseract OCR installed (scanned PDFs supported)." -ForegroundColor Green
+    $tdPath = Join-Path $ProjectRoot "knowledge_base\tessdata"
+    if (Test-Path $tdPath) {
+        $langs = (Get-ChildItem $tdPath -Filter "*.traineddata" | ForEach-Object { $_.BaseName }) -join ", "
+        Write-Host "[OK]   Tesseract OCR installed (local packs: $langs)." -ForegroundColor Green
+    } else {
+        Write-Host "[OK]   Tesseract OCR installed (scanned PDFs supported)." -ForegroundColor Green
+    }
 } else {
     Write-Host "[WARN] Tesseract OCR not installed (optional — only needed for scanned image-only PDFs)." -ForegroundColor Yellow
 }

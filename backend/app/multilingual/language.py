@@ -234,6 +234,19 @@ def normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", normalized).strip()
 
 
+def normalize_document_text(text: str) -> str:
+    """Normalize document pages with Unicode NFC while preserving headings, paragraphs, lists, and tables."""
+    if not text:
+        return ""
+    normalized = unicodedata.normalize("NFC", text)
+    normalized = normalized.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = normalized.replace("\u200b", "").replace("\ufeff", "")
+    lines = [re.sub(r"[ \t]+", " ", line).rstrip() for line in normalized.split("\n")]
+    joined = "\n".join(lines)
+    joined = re.sub(r"\n{3,}", "\n\n", joined)
+    return joined.strip()
+
+
 def tokenize(text: str, drop_stopwords: bool = True) -> list[str]:
     """Tokenize multilingual text while keeping Devanagari and Latin scripts intact."""
     cleaned = normalize_text(text).lower()

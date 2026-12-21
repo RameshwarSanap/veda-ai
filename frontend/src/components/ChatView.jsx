@@ -1,26 +1,25 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { api } from "../services/api.js";
+import FormattedContent from "./FormattedContent.jsx";
 
-const SAMPLE_QUERIES = [
-  "What are ASHA worker responsibilities during home visits?",
-  "immunization schedule MCP card",
-  "टीकाकरण कार्ड की जानकारी",
-  "लसीकरण वेळापत्रक माहिती",
-  "patient has severe chest pain",
-  "quantum rocket fuel",
-];
-
-export default function ChatView({ categories, defaultSettings, onOpenCitation }) {
+export default function ChatView({
+  ui,
+  uiLang,
+  defaultSettings,
+  pendingPrompt,
+  onClearPendingPrompt,
+  onOpenCitation,
+  onSaveGuidance,
+  savedIds,
+}) {
   const [query, setQuery] = useState("");
-  const [language, setLanguage] = useState(defaultSettings?.default_language || "auto");
   const [category, setCategory] = useState("");
-  const [useLlm, setUseLlm] = useState(defaultSettings?.use_local_llm ?? true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [messages, setMessages] = useState([]);
 
-  async function submitQuery(textToSend) {
-    const trimmed = textToSend.trim();
+  async function submitQuery(textToSend, forcedCategory = null) {
+    const trimmed = String(textToSend || "").trim();
     if (!trimmed || loading) return;
     setError("");
     setLoading(true);
@@ -33,15 +32,13 @@ export default function ChatView({ categories, defaultSettings, onOpenCitation }
         id: placeholderId,
         streaming: true,
         data: {
-          detected_language: language === "auto" ? "…" : language,
+          query: trimmed,
+          detected_language: uiLang,
           safety_status: "ok",
           abstained: false,
           answer: "",
-          disclaimer: "",
+          disclaimer: ui.disclaimerShort,
           citations: [],
-          engine: "streaming...",
-          retrieval_mode: "hybrid",
-          latency_ms: 0,
           workflow_trace: [],
         },
       },
@@ -49,18 +46,16 @@ export default function ChatView({ categories, defaultSettings, onOpenCitation }
     setQuery("");
 
     const updatePlaceholder = (updater) =>
-      setMessages((prev) =>
-        prev.map((m) => (m.id === placeholderId ? updater(m) : m))
-      );
+      setMessages((prev) => prev.map((m) => (m.id === placeholderId ? updater(m) : m)));
 
     try {
       await api.chatStream(
         {
           query: trimmed,
-          language,
-          category: category || null,
+          language: "auto",
+          category: forcedCategory ?? (category || null),
           top_k: defaultSettings?.top_k || 4,
-          use_llm: useLlm,
+          use_llm: defaultSettings?.use_local_llm ?? true,
           approved_only: defaultSettings?.approved_only || false,
         },
         {
@@ -70,7 +65,6 @@ export default function ChatView({ categories, defaultSettings, onOpenCitation }
               data: {
                 ...m.data,
                 detected_language: meta.detected_language,
-                retrieval_mode: meta.retrieval_mode,
                 citations: meta.citations || [],
                 workflow_trace: meta.workflow_trace || [],
               },
@@ -90,179 +84,145 @@ export default function ChatView({ categories, defaultSettings, onOpenCitation }
         }
       );
     } catch (err) {
-      setError(err.message || "Failed to reach local VEDA AI backend.");
+      setError(err.message || "Could not reach local VEDA AI service. Please make sure the app is running.");
       setMessages((prev) => prev.filter((m) => m.id !== placeholderId));
     } finally {
       setLoading(false);
     }
   }
 
+  useEffect(() => {
+    if (pendingPrompt?.text) {
+      setCategory(pendingPrompt.category || "");
+      submitQuery(pendingPrompt.text, pendingPrompt.category || null);
+      onClearPendingPrompt?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingPrompt?.text]);
+
   function handleSubmit(e) {
     e.preventDefault();
     submitQuery(query);
+  }
+
+  function statusBadgeClass(status) {
+    if (status === "approved") return "badge-green";
+    if (status === "rejected") return "badge-red";
+    return "badge-amber";
   }
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h2>Offline Healthcare Assistant</h2>
-          <p>Ask in English, Hindi (हिन्दी), or Marathi (मराठी) with page-level citations and safety checks.</p>
+          <h2>{ui.assistantHeading}</h2>
+          <p>{ui.assistantSub}</p>
         </div>
         {messages.length > 0 && (
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMessages([])}>
-            Clear Chat
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              setMessages([]);
+              setCategory("");
+            }}
+          >
+            {ui.clearChat}
           </button>
         )}
       </div>
 
-      <div className="card">
-        <form className="chat-form" onSubmit={handleSubmit}>
-          <div className="controls-row">
-            <select aria-label="Language" value={language} onChange={(e) => setLanguage(e.target.value)}>
-              <option value="auto">Auto-Detect Language</option>
-              <option value="en">English</option>
-              <option value="hi">Hindi (हिन्दी)</option>
-              <option value="mr">Marathi (मराठी)</option>
-            </select>
-
-            <select aria-label="Healthcare Category" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">All Healthcare Categories</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.name}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-              <input type="checkbox" checked={useLlm} onChange={(e) => setUseLlm(e.target.checked)} />
-              Use local Ollama LLM (falls back to extractive mode if offline)
-            </label>
-          </div>
-
-          <div className="chat-input-row">
-            <textarea
-              placeholder="Type your healthcare knowledge question... (English / हिन्दी / मराठी)"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  submitQuery(query);
-                }
-              }}
-            />
-            <button type="submit" className="btn btn-primary" disabled={loading || !query.trim()}>
-              {loading ? "Searching..." : "Ask VEDA AI"}
-            </button>
-          </div>
-
-          <div className="chip-row">
-            {SAMPLE_QUERIES.map((sample) => (
-              <button
-                key={sample}
-                type="button"
-                className="chip"
-                onClick={() => submitQuery(sample)}
-              >
-                {sample}
-              </button>
-            ))}
-          </div>
-        </form>
+      <div className="quick-grid">
+        {ui.quickTopics.map((topic) => (
+          <button
+            key={topic.key}
+            type="button"
+            className="quick-card"
+            onClick={() => submitQuery(topic.q, topic.key)}
+          >
+            <span className="quick-plus">+</span>
+            <span>{topic.label}</span>
+          </button>
+        ))}
       </div>
 
       {error && <div className="error-banner">{error}</div>}
 
       {messages.length === 0 ? (
-        <div className="card empty-state">
-          <h3 style={{ margin: "0 0 8px", color: "#0f766e" }}>Ready for Offline Queries</h3>
-          <p style={{ margin: 0 }}>
-            Click any sample prompt above or type a question. Emergency keywords trigger immediate 108 referral,
-            and unsupported queries safely abstain instead of guessing.
-          </p>
+        <div className="preview-card">
+          <div className="preview-eyebrow">{ui.responseLabel}</div>
+          <h3 className="preview-title">{ui.defaultCardTitle}</h3>
+          <div style={{ color: "var(--text-muted)", fontSize: 16 }}>
+            <div>{ui.defaultCardLine1}</div>
+            <div>{ui.defaultCardLine2}</div>
+          </div>
+          <div className="preview-pill">{ui.defaultCardBadge}</div>
         </div>
       ) : (
         <div className="message-list">
           {messages.map((msg, idx) =>
             msg.role === "user" ? (
-              <div key={idx} className="msg-user">{msg.text}</div>
+              <div key={idx} className="msg-user">
+                {msg.text}
+              </div>
             ) : (
               <div
-                key={idx}
+                key={msg.id || idx}
                 className={`msg-assistant ${msg.data.safety_status === "emergency" ? "emergency" : ""}`}
               >
-                <div className="meta-bar">
-                  <span className="badge badge-teal">Lang: {msg.data.detected_language.toUpperCase()}</span>
-                  <span className="badge badge-slate">Engine: {msg.data.engine}</span>
-                  <span className="badge badge-slate">Retrieval: {msg.data.retrieval_mode}</span>
-                  {typeof msg.data.groundedness_score === "number" && (
-                    <span className={`badge ${msg.data.groundedness_score >= 0.5 ? "badge-green" : "badge-amber"}`}>
-                      Grounding: {Math.round(msg.data.groundedness_score * 100)}%
-                    </span>
-                  )}
-                  <span>{msg.data.latency_ms} ms</span>
-                  {msg.data.safety_status === "emergency" && (
-                    <span className="badge badge-red">EMERGENCY REFERRAL</span>
-                  )}
-                  {msg.data.safety_status === "injection_blocked" && (
-                    <span className="badge badge-red">SAFETY BLOCK</span>
-                  )}
-                  {msg.data.abstained && msg.data.safety_status === "ok" && (
-                    <span className="badge badge-amber">ABSTAINED (NO EVIDENCE)</span>
-                  )}
+                <div className="msg-header">
+                  <div className="preview-eyebrow">
+                    {msg.data.safety_status === "emergency"
+                      ? "Urgent Safety Alert — Refer Immediately"
+                      : ui.responseLabel}
+                  </div>
+                  <div className="controls-row">
+                    {!msg.streaming && msg.data.answer && msg.data.safety_status !== "injection_blocked" && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => onSaveGuidance(msg.data)}
+                      >
+                        {savedIds.has(msg.data.query) ? `✓ ${ui.savedDone}` : ui.save}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {msg.data.safety_warning && (
                   <div className="alert-warning">{msg.data.safety_warning}</div>
                 )}
 
-                <div className="msg-answer">{msg.data.answer || (msg.streaming ? "Generating response..." : "")}</div>
-
-                {msg.data.workflow_trace?.length > 0 && (
-                  <details style={{ fontSize: 12, color: "#475569" }}>
-                    <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-                      Agentic Workflow Trace ({msg.data.workflow_trace.length} steps)
-                    </summary>
-                    <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4 }}>
-                      {msg.data.workflow_trace.map((step, sIdx) => (
-                        <div key={sIdx} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                          <span className={`badge ${step.status === "ok" ? "badge-green" : "badge-amber"}`}>
-                            {step.node}
-                          </span>
-                          <span>{step.status}</span>
-                          <span style={{ color: "#64748b" }}>{step.detail}</span>
-                          <span>({step.duration_ms} ms)</span>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                )}
+                <FormattedContent
+                  text={msg.data.answer || (msg.streaming ? "Finding verified local information..." : "")}
+                />
 
                 {msg.data.citations?.length > 0 && (
                   <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8, color: "#334155" }}>
-                      Verified Source Citations ({msg.data.citations.length})
+                    <div style={{ fontSize: 14.5, fontWeight: 700, marginBottom: 10, color: "var(--text-muted)" }}>
+                      {ui.sourcesHeading} ({msg.data.citations.length})
                     </div>
                     <div className="citations-grid">
                       {msg.data.citations.map((cit, cIdx) => (
                         <div key={cit.chunk_id} className="citation-card">
-                          <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
-                            <strong>[{cIdx + 1}] {cit.doc_id} · Page {cit.page_number}</strong>
-                            <span className={`badge ${cit.review_status === "approved" ? "badge-green" : "badge-amber"}`}>
-                              {cit.review_status}
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+                            <strong>
+                              [{cIdx + 1}] {cit.title}
+                            </strong>
+                            <span className={`badge ${statusBadgeClass(cit.review_status)}`}>
+                              {ui.statusLabels[cit.review_status] || cit.review_status}
                             </span>
                           </div>
-                          <div>{cit.title}</div>
-                          <div style={{ fontSize: 11.5, color: "#64748b" }}>{cit.source_org}</div>
-                          <p className="citation-excerpt">{cit.excerpt}</p>
+                          <div style={{ fontSize: 13.5, color: "var(--text-subtle)" }}>
+                            Page {cit.page_number} · {cit.source_org}
+                          </div>
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
+                            style={{ alignSelf: "flex-start" }}
                             onClick={() => onOpenCitation(cit.doc_id, cit.page_number)}
                           >
-                            Open Page {cit.page_number} →
+                            {ui.openPage} {cit.page_number} →
                           </button>
                         </div>
                       ))}
@@ -270,14 +230,54 @@ export default function ChatView({ categories, defaultSettings, onOpenCitation }
                   </div>
                 )}
 
-                <div style={{ fontSize: 11.5, color: "#64748b", borderTop: "1px solid #f1f5f9", paddingTop: 8 }}>
-                  {msg.data.disclaimer}
+                {msg.data.workflow_trace?.length > 0 && (
+                  <details style={{ fontSize: 13.5, color: "var(--text-subtle)" }}>
+                    <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+                      {ui.howFound}
+                    </summary>
+                    <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
+                      {msg.data.citations?.length > 0 && (
+                        <span className="badge badge-teal">Matched {msg.data.citations.length} local page(s)</span>
+                      )}
+                      {msg.data.abstained && (
+                        <span className="badge badge-amber">No matching evidence found — safely abstained</span>
+                      )}
+                      {msg.data.safety_status === "emergency" && (
+                        <span className="badge badge-red">Emergency signs detected — call 108</span>
+                      )}
+                      <span className="badge badge-slate">
+                        Time: {msg.data.latency_ms ? `${(msg.data.latency_ms / 1000).toFixed(1)}s` : "—"}
+                      </span>
+                    </div>
+                  </details>
+                )}
+
+                <div style={{ fontSize: 13, color: "var(--text-subtle)", borderTop: "1px solid var(--border)", paddingTop: 10 }}>
+                  {msg.data.disclaimer || ui.disclaimerShort}
                 </div>
               </div>
             )
           )}
         </div>
       )}
+
+      <form className="composer-bar" onSubmit={handleSubmit}>
+        <textarea
+          rows={1}
+          placeholder={ui.askPlaceholder}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submitQuery(query);
+            }
+          }}
+        />
+        <button type="submit" className="btn btn-primary" disabled={loading || !query.trim()}>
+          {loading ? ui.sending : ui.send}
+        </button>
+      </form>
     </>
   );
 }

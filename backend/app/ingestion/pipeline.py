@@ -18,7 +18,7 @@ from app.database.db import (
 )
 from app.embeddings.service import detect_available_embed_model, embed_text_local
 from app.ingestion.ocr import is_tesseract_available, ocr_pdf_page_image
-from app.multilingual.language import detect_language, normalize_text
+from app.multilingual.language import detect_language, normalize_document_text, normalize_text
 
 logger = get_logger(__name__)
 
@@ -70,13 +70,13 @@ def extract_pages_from_bytes(file_name: str, raw_bytes: bytes) -> list[Extracted
 
     if ext == ".pdf":
         try:
-            import fitz  # PyMuPDF
+            import pymupdf
         except ImportError as exc:
             raise RuntimeError(
                 "PyMuPDF (pymupdf) is required to ingest PDF files. Run pip install pymupdf."
             ) from exc
 
-        doc = fitz.open(stream=raw_bytes, filetype="pdf")
+        doc = pymupdf.open(stream=raw_bytes, filetype="pdf")
         try:
             for idx, page in enumerate(doc, start=1):
                 raw_text = page.get_text("text") or ""
@@ -84,7 +84,7 @@ def extract_pages_from_bytes(file_name: str, raw_bytes: bytes) -> list[Extracted
                     # Attempt local Tesseract OCR for scanned image-only PDF pages.
                     pix = page.get_pixmap(dpi=200)
                     raw_text = ocr_pdf_page_image(pix.tobytes("png"))
-                cleaned = normalize_text(raw_text)
+                cleaned = normalize_document_text(raw_text)
                 if not cleaned:
                     continue
                 heading = _detect_heading(raw_text, f"Page {idx}")
@@ -96,7 +96,7 @@ def extract_pages_from_bytes(file_name: str, raw_bytes: bytes) -> list[Extracted
         # Split on explicit form-feed page markers when present.
         raw_sections = decoded.split("\f") if "\f" in decoded else [decoded]
         for idx, section in enumerate(raw_sections, start=1):
-            cleaned = normalize_text(section)
+            cleaned = normalize_document_text(section)
             if not cleaned:
                 continue
             heading = _detect_heading(section, f"Section {idx}")

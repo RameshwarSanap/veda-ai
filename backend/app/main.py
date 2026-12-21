@@ -42,8 +42,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=[
             "http://127.0.0.1:5173",
             "http://localhost:5173",
-            "http://127.0.0.1:8000",
-            "http://localhost:8000",
+            "http://127.0.0.1:8010",
+            "http://localhost:8010",
         ],
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT"],

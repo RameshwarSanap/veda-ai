@@ -176,6 +176,16 @@ class ReviewResponse(BaseModel):
     reviewed_at: str
 
 
+class ReviewHistoryItem(BaseModel):
+    """Single historical medical/content review audit entry."""
+
+    id: int
+    reviewer: str
+    status: str
+    notes: str
+    reviewed_at: str
+
+
 class ReindexResponse(BaseModel):
     """Summary returned after computing local chunk embeddings."""
 

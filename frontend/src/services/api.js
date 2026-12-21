@@ -84,6 +84,8 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }),
+  getDocumentReviews: (docId) =>
+    request(`/documents/${encodeURIComponent(docId)}/reviews`),
   reindexEmbeddings: () =>
     request("/embeddings/reindex", {
       method: "POST",

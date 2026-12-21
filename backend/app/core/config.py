@@ -22,7 +22,7 @@ class Settings:
     app_tagline: str = "Healthcare Knowledge. Beyond Connectivity."
     app_version: str = "1.0.0-dev"
     host: str = os.getenv("VEDA_HOST", "127.0.0.1")
-    port: int = int(os.getenv("VEDA_PORT", "8000"))
+    port: int = int(os.getenv("VEDA_PORT", "8010"))
     db_path: Path = Path(os.getenv("VEDA_DB_PATH", str(DEFAULT_DB_PATH)))
     docs_dir: Path = Path(os.getenv("VEDA_DOCS_DIR", str(DEFAULT_DOCS_DIR)))
     demo_seed_path: Path = Path(os.getenv("VEDA_SEED_PATH", str(DEFAULT_DEMO_SEED_PATH)))

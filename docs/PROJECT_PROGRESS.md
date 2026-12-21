@@ -7,8 +7,8 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-22
-- **Current Version:** `1.0.0` (Windows Final Release)
-- **Current Milestone:** Complete, verified Windows offline-first RAG app (`Start_VEDA.bat` one-click launcher, `scripts/create_desktop_shortcut.ps1`, `31/31` backend tests, `4/4` mobile-core tests, `90/90` Hybrid RRF benchmark, Tesseract OCR `5.4.0`, live `qwen3.5:4b` EN/MR RAG)
+- **Current Version:** `2.0.0-windows` (Complete UI/UX Redesign + Formatted Document Viewer + Light/Dark Theme + Review Audit System)
+- **Current Milestone:** All 6 ASHA-friendly screens built (`Overview`, `AI Health Assistant`, `Health Library`, `Saved Guidance`, `Emergency Guidance`, `Settings`), EN/HI/MR UI switcher, Light/Dark mode, `33/33` backend tests, `vite build` (`1.09s`), port moved to `127.0.0.1:8010`
 - **Android Status:** Intentionally paused per user decision (`OpenJDK 17` located at `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`; Android Studio deferred until user starts the Android chapter)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
@@ -74,8 +74,12 @@ Persistent source of truth for verified project status.
 - [x] Windows release candidate assets: `scripts/doctor.ps1`, polished `scripts/start_veda.ps1`, `.env.example`, and `docs/RELEASE_NOTES_v1.0-rc1.md`
 - [x] Official healthcare KB guide (`docs/KNOWLEDGE_BASE_SOURCES.md`), safe demo-archive CLI (`scripts/archive_demo_docs.py`), and `.gitignore` rule for `knowledge_base/raw_pdfs/*`
 - [x] Installed **Tesseract OCR `5.4.0`** via `winget`, added Windows default-path auto-detection in `backend/app/ingestion/ocr.py` & `scripts/doctor.ps1`, verified live end-to-end scanned image-only PDF extraction (`TESS_OK: True`)
-- [x] One-click Windows launcher (`Start_VEDA.bat`) + Desktop shortcut creator (`scripts/create_desktop_shortcut.ps1`)
-- [x] Automated tests: `pytest backend/tests -v` → **31 passed** (`12.83s`) | `npm --prefix mobile test` → **4 passed**
+- [x] One-click Windows launcher (`Start_VEDA.bat`) + Desktop shortcut creator (`scripts/create_desktop_shortcut.ps1`) + default port moved cleanly to **`127.0.0.1:8010`**
+- [x] **v2.0 ASHA-friendly Design System:** `#0F766E` deep teal, `#F5F8FA` background, `12px` card radius, `16px` body / `28px` headings, full-width responsive layout, Light & Dark theme toggle, top-right **English / हिंदी / मराठी** UI switcher
+- [x] **Formatted Document Viewer (`FormattedContent.jsx`)** + ingestion fix (`normalize_document_text()` preserving headings, lists, paragraphs, and Markdown tables — switched from `fitz` to `pymupdf`)
+- [x] **Controlled Medical Review System:** 3-step visual stepper (`Added → Medical Review → Approved`), reviewer role + 3 mandatory verification checkboxes, audit history API (`GET /api/documents/{doc_id}/reviews`)
+- [x] **Saved Guidance** (local offline bookmarks) + dedicated **Emergency Guidance** (`108` ambulance + EN/HI/MR red-flag table) + Developer diagnostics tucked cleanly inside Settings
+- [x] Automated tests: `pytest backend/tests -v` → **33 passed** (`10.16s`) | `npm --prefix mobile test` → **4 passed** | `vite build` → **`1.09s`**
 - [x] Production frontend build: `npm --prefix frontend run build` → **verified**
 
 - [x] Pulled **`bge-m3`** (`1.2 GB`) locally via Ollama, indexed `11/11` SQLite chunks, calibrated cosine threshold `>= 0.45` (unsupported max `0.309` vs supported min `0.624`)

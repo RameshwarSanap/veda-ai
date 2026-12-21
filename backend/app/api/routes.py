@@ -42,6 +42,7 @@ from app.schemas.api import (
     PackageImportResponse,
     PageDetail,
     ReindexResponse,
+    ReviewHistoryItem,
     ReviewRequest,
     ReviewResponse,
     SearchResponse,
@@ -498,6 +499,35 @@ def review_document(doc_id: str, payload: ReviewRequest, request: Request) -> Re
         reviewer=payload.reviewer.strip(),
         reviewed_at=now,
     )
+
+
+@router.get("/documents/{doc_id}/reviews", response_model=list[ReviewHistoryItem])
+def get_document_reviews(doc_id: str, request: Request) -> list[ReviewHistoryItem]:
+    settings = _settings(request)
+    with get_connection(settings.db_path) as conn:
+        exists = conn.execute("SELECT 1 FROM documents WHERE doc_id = ?", (doc_id,)).fetchone()
+        if not exists:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+        rows = conn.execute(
+            """
+            SELECT r.id, r.reviewer, r.status, r.notes, r.reviewed_at
+            FROM document_reviews r
+            JOIN document_versions dv ON dv.id = r.version_id
+            WHERE dv.doc_id = ?
+            ORDER BY r.id DESC
+            """,
+            (doc_id,),
+        ).fetchall()
+    return [
+        ReviewHistoryItem(
+            id=int(row["id"]),
+            reviewer=str(row["reviewer"]),
+            status=str(row["status"]),
+            notes=str(row["notes"] or ""),
+            reviewed_at=str(row["reviewed_at"]),
+        )
+        for row in rows
+    ]
 
 
 @router.post("/embeddings/reindex", response_model=ReindexResponse)

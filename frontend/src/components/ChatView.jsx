@@ -24,21 +24,74 @@ export default function ChatView({ categories, defaultSettings, onOpenCitation }
     if (!trimmed || loading) return;
     setError("");
     setLoading(true);
-    setMessages((prev) => [...prev, { role: "user", text: trimmed }]);
+    const placeholderId = Date.now();
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", text: trimmed },
+      {
+        role: "assistant",
+        id: placeholderId,
+        streaming: true,
+        data: {
+          detected_language: language === "auto" ? "…" : language,
+          safety_status: "ok",
+          abstained: false,
+          answer: "",
+          disclaimer: "",
+          citations: [],
+          engine: "streaming...",
+          retrieval_mode: "hybrid",
+          latency_ms: 0,
+          workflow_trace: [],
+        },
+      },
+    ]);
     setQuery("");
 
+    const updatePlaceholder = (updater) =>
+      setMessages((prev) =>
+        prev.map((m) => (m.id === placeholderId ? updater(m) : m))
+      );
+
     try {
-      const data = await api.chat({
-        query: trimmed,
-        language,
-        category: category || null,
-        top_k: defaultSettings?.top_k || 4,
-        use_llm: useLlm,
-        approved_only: defaultSettings?.approved_only || false,
-      });
-      setMessages((prev) => [...prev, { role: "assistant", data }]);
+      await api.chatStream(
+        {
+          query: trimmed,
+          language,
+          category: category || null,
+          top_k: defaultSettings?.top_k || 4,
+          use_llm: useLlm,
+          approved_only: defaultSettings?.approved_only || false,
+        },
+        {
+          onMeta: (meta) =>
+            updatePlaceholder((m) => ({
+              ...m,
+              data: {
+                ...m.data,
+                detected_language: meta.detected_language,
+                retrieval_mode: meta.retrieval_mode,
+                citations: meta.citations || [],
+                workflow_trace: meta.workflow_trace || [],
+              },
+            })),
+          onToken: (tok) =>
+            updatePlaceholder((m) => ({
+              ...m,
+              data: { ...m.data, answer: (m.data.answer || "") + tok },
+            })),
+          onDone: (finalData) =>
+            updatePlaceholder(() => ({
+              role: "assistant",
+              id: placeholderId,
+              streaming: false,
+              data: finalData,
+            })),
+        }
+      );
     } catch (err) {
       setError(err.message || "Failed to reach local VEDA AI backend.");
+      setMessages((prev) => prev.filter((m) => m.id !== placeholderId));
     } finally {
       setLoading(false);
     }
@@ -165,7 +218,27 @@ export default function ChatView({ categories, defaultSettings, onOpenCitation }
                   <div className="alert-warning">{msg.data.safety_warning}</div>
                 )}
 
-                <div className="msg-answer">{msg.data.answer}</div>
+                <div className="msg-answer">{msg.data.answer || (msg.streaming ? "Generating response..." : "")}</div>
+
+                {msg.data.workflow_trace?.length > 0 && (
+                  <details style={{ fontSize: 12, color: "#475569" }}>
+                    <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+                      Agentic Workflow Trace ({msg.data.workflow_trace.length} steps)
+                    </summary>
+                    <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4 }}>
+                      {msg.data.workflow_trace.map((step, sIdx) => (
+                        <div key={sIdx} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                          <span className={`badge ${step.status === "ok" ? "badge-green" : "badge-amber"}`}>
+                            {step.node}
+                          </span>
+                          <span>{step.status}</span>
+                          <span style={{ color: "#64748b" }}>{step.detail}</span>
+                          <span>({step.duration_ms} ms)</span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
 
                 {msg.data.citations?.length > 0 && (
                   <div>

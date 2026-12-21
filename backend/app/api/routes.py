@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+
+from app.agents.workflow import stream_workflow_events
 
 from app.core.config import Settings
 from app.database.db import (
@@ -18,6 +20,7 @@ from app.database.db import (
 from app.embeddings.service import reindex_all_chunks
 from app.evaluation.runner import run_evaluation
 from app.inference.ollama_client import check_ollama_status
+from app.ingestion.ocr import is_tesseract_available
 from app.ingestion.pipeline import ingest_document_bytes
 from app.multilingual.language import detect_language
 from app.packages.manager import export_knowledge_package, import_knowledge_package
@@ -86,6 +89,7 @@ def health(request: Request) -> HealthResponse:
         document_count=doc_count,
         chunk_count=chunk_count,
         embedded_chunk_count=embedded_count,
+        tesseract_ok=is_tesseract_available(),
         ollama=ollama,
         privacy_note="Local-only processing on localhost. No patient-identifiable data or cloud API calls.",
     )
@@ -103,6 +107,33 @@ def chat(payload: ChatRequest, request: Request) -> ChatResponse:
         retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
         ollama_model=persisted.get("ollama_model", settings.ollama_model),
         embedding_model=persisted.get("embedding_model", settings.ollama_embed_model),
+    )
+
+
+@router.post("/chat/stream")
+def chat_stream(payload: ChatRequest, request: Request):
+    """Stream Server-Sent Events ('meta', 'token', 'done') for live offline responses."""
+    settings = _settings(request)
+    persisted = get_settings_map(settings.db_path)
+    use_llm = payload.use_llm and persisted.get("use_local_llm", "true").lower() == "true"
+    effective_req = payload.model_copy(update={"use_llm": use_llm})
+
+    def _event_generator():
+        for evt in stream_workflow_events(
+            request=effective_req,
+            settings=settings,
+            retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
+            ollama_model=persisted.get("ollama_model", settings.ollama_model),
+            embedding_model=persisted.get("embedding_model", settings.ollama_embed_model),
+        ):
+            name = evt["event"]
+            body = json.dumps(evt["data"], ensure_ascii=False)
+            yield f"event: {name}\ndata: {body}\n\n"
+
+    return StreamingResponse(
+        _event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 

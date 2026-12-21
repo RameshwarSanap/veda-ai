@@ -82,6 +82,10 @@ export default function SettingsView({ health, onRefreshHealth, onSettingsSaved 
               &nbsp; <strong>FTS5 Index:</strong>{" "}
               <span className={`badge ${health.fts5_ok ? "badge-green" : "badge-red"}`}>
                 {health.fts5_ok ? "Healthy" : "Error"}
+              </span>{" "}
+              &nbsp; <strong>Tesseract OCR:</strong>{" "}
+              <span className={`badge ${health.tesseract_ok ? "badge-green" : "badge-amber"}`}>
+                {health.tesseract_ok ? "Installed" : "Not Installed"}
               </span>
             </div>
             <div>

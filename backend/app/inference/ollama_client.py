@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import re
+from typing import Iterator
 from urllib.parse import urlparse
 
 import httpx
@@ -145,3 +147,57 @@ def generate_with_ollama(
     except Exception as exc:
         logger.warning("Local Ollama generation unavailable (%s); using extractive fallback.", type(exc).__name__)
         return None
+
+
+def stream_with_ollama(
+    base_url: str,
+    model: str,
+    prompt: str,
+    timeout: float = 60.0,
+) -> Iterator[str]:
+    """Stream content tokens from local Ollama /api/chat (NDJSON lines)."""
+    try:
+        safe_url = _ensure_local_url(base_url)
+    except ValueError:
+        return
+
+    payload: dict[str, object] = {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are VEDA AI, a strictly grounded offline healthcare reference assistant. "
+                    "Only answer from the supplied evidence with inline [1]/[2] citations."
+                ),
+            },
+            {"role": "user", "content": prompt},
+        ],
+        "stream": True,
+        "options": {
+            "temperature": 0.1,
+            "num_ctx": 4096,
+            "num_predict": 512,
+        },
+    }
+    if "qwen3.5" in model.lower():
+        payload["think"] = False
+
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            with client.stream("POST", f"{safe_url}/api/chat", json=payload) as resp:
+                resp.raise_for_status()
+                for line in resp.iter_lines():
+                    if not line:
+                        continue
+                    try:
+                        chunk = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    token = str(chunk.get("message", {}).get("content", ""))
+                    if token:
+                        yield token
+                    if chunk.get("done"):
+                        break
+    except Exception as exc:
+        logger.warning("Local Ollama stream interrupted (%s).", type(exc).__name__)

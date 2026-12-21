@@ -33,6 +33,15 @@ class ChatRequest(BaseModel):
     approved_only: bool = Field(default=False)
 
 
+class WorkflowStep(BaseModel):
+    """Single executed node inside the bounded agentic workflow."""
+
+    node: str
+    status: str
+    detail: str
+    duration_ms: float
+
+
 class ChatResponse(BaseModel):
     """Structured RAG response with grounded citations and safety flags."""
 
@@ -49,6 +58,7 @@ class ChatResponse(BaseModel):
     latency_ms: float
     groundedness_score: float | None = None
     invalid_citations_removed: list[int] = Field(default_factory=list)
+    workflow_trace: list[WorkflowStep] = Field(default_factory=list)
 
 
 class SearchResultItem(BaseModel):
@@ -248,5 +258,6 @@ class HealthResponse(BaseModel):
     document_count: int
     chunk_count: int
     embedded_chunk_count: int = 0
+    tesseract_ok: bool = False
     ollama: OllamaStatus
     privacy_note: str

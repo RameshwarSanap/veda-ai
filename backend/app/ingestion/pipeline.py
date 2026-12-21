@@ -15,6 +15,7 @@ from app.database.db import (
     sha256_bytes,
     utc_now_iso,
 )
+from app.ingestion.ocr import is_tesseract_available, ocr_pdf_page_image
 from app.multilingual.language import detect_language, normalize_text
 
 logger = get_logger(__name__)
@@ -75,6 +76,10 @@ def extract_pages_from_bytes(file_name: str, raw_bytes: bytes) -> list[Extracted
         try:
             for idx, page in enumerate(doc, start=1):
                 raw_text = page.get_text("text") or ""
+                if not raw_text.strip() and is_tesseract_available():
+                    # Attempt local Tesseract OCR for scanned image-only PDF pages.
+                    pix = page.get_pixmap(dpi=200)
+                    raw_text = ocr_pdf_page_image(pix.tobytes("png"))
                 cleaned = normalize_text(raw_text)
                 if not cleaned:
                     continue

@@ -7,9 +7,9 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-21
-- **Current Version:** `1.2.0-dev` (Live local `qwen3.5:4b` RAG + Grounding Check + Versioned Offline Packages + Archive)
-- **Current Milestone:** First verified live local LLM RAG response (`ollama:qwen3.5:4b`, `85.7%` grounding, zero invalid refs), `22/22` tests, `vite build`
-- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `8365660`; `v1.1` + `v1.2` changes ready to commit)
+- **Current Version:** `1.3.0-dev` (Traceable agentic workflow + SSE live streaming + OCR hook + Cross-lingual Marathi RAG verified)
+- **Current Milestone:** `25/25` tests, `vite build`, live English & Marathi `qwen3.5:4b` RAG verified offline
+- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `8365660`; `v1.1–v1.3` changes ready to commit)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
@@ -59,9 +59,13 @@ Persistent source of truth for verified project status.
 - [x] Claim-to-evidence grounding check & invalid inline citation sanitizer (`backend/app/safety/grounding.py`) + live Grounding % badge in Chat UI
 - [x] Versioned offline knowledge package export/import with SHA-256 integrity verification (`backend/app/packages/manager.py`, `GET /api/packages/export`, `POST /api/packages/import`) + UI buttons
 - [x] Document archive / supersession (`POST /api/documents/{doc_id}/archive`) cleaning active FTS5 search index
-- [x] Default local model switched to verified **`qwen3.5:4b`** (`think=False`) — live end-to-end RAG verified (`20.6s`, `GROUNDING: 0.857`, `INVALID_REFS: []`)
-- [x] Automated tests: `pytest backend/tests -v` → **22 passed** (`8.50s`)
-- [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.60s`)**
+- [x] Default local model switched to verified **`qwen3.5:4b`** (`think=False`) — live end-to-end English RAG verified (`20.6s`, `GROUNDING: 0.857`, `INVALID_REFS: []`)
+- [x] Controlled bounded agentic workflow (`backend/app/agents/workflow.py`) with `MAX_RETRIEVAL_ATTEMPTS=2` category-relax retry + expandable **Agentic Workflow Trace** UI
+- [x] Live Server-Sent Events token streaming (`POST /api/chat/stream`) wired into `ChatView.jsx` with instant safe extractive fallback
+- [x] Scanned-PDF Tesseract OCR hook (`backend/app/ingestion/ocr.py`) + `tesseract_ok` health flag (reports `False` until Tesseract is installed on Windows)
+- [x] Cross-lingual **Marathi (`मराठी`)** RAG verified live on `qwen3.5:4b` (`20.8s`, fluent accurate Marathi answer grounded on English `DEMO-IMM-004` p.1 with `[1]`)
+- [x] Automated tests: `pytest backend/tests -v` → **25 passed** (`11.08s`)
+- [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.58s`)**
 
 ## Measured Starter Benchmark (24-case `demo_unverified` dataset, `top_k=3`)
 
@@ -79,7 +83,8 @@ Persistent source of truth for verified project status.
 
 ## Remaining Gaps / Future Enhancements (Honest Status)
 
-- [ ] Commit & push `v1.1` + `v1.2` changes to `origin/main`
+- [ ] Commit & push `v1.1–v1.3` changes to `origin/main`
+- [ ] Replace lexical overlap grounding score with cross-lingual semantic/NLI grounding for HI/MR answers against EN source documents (observed `0.194` lexical overlap on an accurate Marathi answer grounded on English text)
 - [ ] Pull local multilingual embedding model (`ollama pull bge-m3` or `nomic-embed-text`) and click **Reindex Local Embeddings** in Settings to activate full semantic RRF
 - [ ] Ingest verified official MoHFW/NHM/WHO/ICMR documents (replace `demo_unverified` placeholders)
 - [ ] Add OCR (Tesseract) for scanned image-only PDFs

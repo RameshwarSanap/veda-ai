@@ -7,9 +7,9 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-22
-- **Current Version:** `1.0.0-rc2` (Windows Complete: OCR verified + Official KB workflow + Demo-archive script)
-- **Current Milestone:** All core Windows subsystems operational & verified (`31/31` backend tests, `4/4` mobile-core tests, `90/90` Hybrid RRF benchmark, scanned-PDF OCR verified live with Tesseract `5.4.0`)
-- **Android Status:** Intentionally paused per user decision (`OpenJDK 17` located at `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`; Android Studio deferred until after official Windows KB ingestion)
+- **Current Version:** `1.0.0` (Windows Final Release)
+- **Current Milestone:** Complete, verified Windows offline-first RAG app (`Start_VEDA.bat` one-click launcher, `scripts/create_desktop_shortcut.ps1`, `31/31` backend tests, `4/4` mobile-core tests, `90/90` Hybrid RRF benchmark, Tesseract OCR `5.4.0`, live `qwen3.5:4b` EN/MR RAG)
+- **Android Status:** Intentionally paused per user decision (`OpenJDK 17` located at `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`; Android Studio deferred until user starts the Android chapter)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
@@ -74,6 +74,7 @@ Persistent source of truth for verified project status.
 - [x] Windows release candidate assets: `scripts/doctor.ps1`, polished `scripts/start_veda.ps1`, `.env.example`, and `docs/RELEASE_NOTES_v1.0-rc1.md`
 - [x] Official healthcare KB guide (`docs/KNOWLEDGE_BASE_SOURCES.md`), safe demo-archive CLI (`scripts/archive_demo_docs.py`), and `.gitignore` rule for `knowledge_base/raw_pdfs/*`
 - [x] Installed **Tesseract OCR `5.4.0`** via `winget`, added Windows default-path auto-detection in `backend/app/ingestion/ocr.py` & `scripts/doctor.ps1`, verified live end-to-end scanned image-only PDF extraction (`TESS_OK: True`)
+- [x] One-click Windows launcher (`Start_VEDA.bat`) + Desktop shortcut creator (`scripts/create_desktop_shortcut.ps1`)
 - [x] Automated tests: `pytest backend/tests -v` → **31 passed** (`12.83s`) | `npm --prefix mobile test` → **4 passed**
 - [x] Production frontend build: `npm --prefix frontend run build` → **verified**
 

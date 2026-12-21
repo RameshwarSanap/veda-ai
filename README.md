@@ -3,34 +3,65 @@
 **Verified Evidence-driven Digital Assistant**  
 *Healthcare Knowledge. Beyond Connectivity.*
 
-An intelligent, offline-first, multilingual (English, Hindi, Marathi) Retrieval-Augmented Generation (RAG) healthcare knowledge assistance prototype designed for frontline healthcare workers (ASHA, ANM, and community health workers) in low-connectivity areas.
+An offline-first, multilingual (English, Hindi, Marathi) Retrieval-Augmented Generation (RAG) healthcare knowledge assistance prototype designed for frontline healthcare workers (ASHA, ANM, and community health workers) in low-connectivity areas.
 
-> **Disclaimer:** VEDA AI is an educational and research healthcare knowledge assistance prototype. It is **not** a medical diagnosis tool, prescription system, or replacement for qualified medical professionals. Clinical validation has not been performed.
+> **Disclaimer:** VEDA AI is an educational and research healthcare knowledge assistance prototype. It is **not** a medical diagnosis tool, prescription system, or replacement for qualified medical professionals. Seeded documents are labeled `demo_unverified` placeholders until replaced with reviewed official MoHFW/NHM/WHO guidelines. Clinical validation has not been performed.
 
-## Key Objectives
+## What Works Today (Verified on Windows)
 
-- **Offline-First Operation:** Runs locally without internet connectivity or paid cloud inference APIs.
-- **Evidence-Grounded Answers:** Hybrid RAG (SQLite FTS5/BM25 + semantic vector search with RRF) with document- and page-level citations.
-- **Safety & Abstention:** Refuses to fabricate claims and abstains when sufficient evidence is unavailable; prioritizes urgent professional referral for emergency queries.
-- **Multilingual Support:** English, Hindi, and Marathi.
-- **Dual Deployment Targets:** Windows desktop application (FastAPI + React) and standalone Android application (React Native + Kotlin + `llama.cpp`, with adaptive Full AI and Lite modes).
-- **Privacy by Design:** Local-first processing, localhost-bound backend, no patient-identifiable data collection.
+- **FastAPI Offline Backend (`backend/app/main.py`)** bound to `127.0.0.1:8000`
+- **Normalized SQLite + SQLite FTS5 Database (`backend/app/database/db.py`)** with WAL mode, foreign keys, audit log, settings persistence, and 8 multi-page `demo_unverified` seed documents
+- **Document Ingestion Pipeline (`backend/app/ingestion/pipeline.py`)**: upload `.pdf` (PyMuPDF), `.txt`, or `.md` with SHA-256 checksum deduplication, Unicode NFC normalization, page-aware chunking, and automatic FTS5 indexing
+- **Hybrid-Ready Retrieval Engine (`backend/app/retrieval/engine.py`)**: SQLite FTS5 BM25 + Unicode overlap fallback (Devanagari-safe) + cosine vector search hook + Reciprocal Rank Fusion (`RRF`)
+- **Local-Only Ollama Integration (`backend/app/inference/ollama_client.py`)**: strict localhost-only guard, grounded prompt builder (treats evidence as untrusted data), and automatic **Extractive Evidence Mode** fallback when Ollama isn't running or a model isn't pulled yet
+- **Deterministic Healthcare Safety (`backend/app/safety/validator.py`)**: EN/HI/MR emergency referral gate (`108` / PHC/CHC), prompt-injection block, prescription/dosage scope warning, citation existence verification, and safe abstention
+- **React + Vite Web Frontend (`frontend/`)**:
+  - **Chat Assistant** (Auto / EN / HI / MR, category filter, clickable page-level citations, safety/abstention banners)
+  - **Search & Browse** (SQLite FTS5 search with scores)
+  - **Knowledge Base & Document Viewer** (page highlighting + live PDF/TXT/MD upload form)
+  - **Settings & System Status** (SQLite/FTS5/Ollama live diagnostics)
+- **Automated Test Suite (`backend/tests/`)**: `15/15` passing (`pytest` + `unittest`)
+- **Legacy V0.1 CLI (`backend/app/cli.py`)**: zero-dependency offline terminal prototype
 
-## Architecture
+## Quick Start (Windows PowerShell)
 
-Offline-First Modular Monolith developed incrementally across 15 verified phases.
+```powershell
+# 1. Start the unified offline server (API + compiled React UI)
+.\scripts\start_veda.ps1
+```
 
-See:
+Open **`http://127.0.0.1:8000`** in your browser. API documentation is at `http://127.0.0.1:8000/docs`.
+
+### Optional: Enable Local Generative LLM (Ollama)
+
+When Ollama is installed and running locally:
+
+```powershell
+ollama pull qwen3:4b
+```
+
+Without Ollama running, VEDA AI automatically runs in **Extractive Evidence Mode** (returns exact verified passages with document/page citations and zero hallucinations).
+
+### Running Tests & Rebuilding Frontend
+
+```powershell
+# Backend tests (15 tests)
+.\.venv\Scripts\python.exe -m pytest backend/tests -v
+
+# Rebuild frontend bundle after UI changes
+npm --prefix frontend run build
+```
+
+## Honest Current Limitations / Remaining Future Work
+
+- **Android APK (`mobile/`):** Not built yet — Java JDK, Android SDK, and NDK are not currently installed on this PC.
+- **Official Verified Corpus:** Replace `demo_unverified` seed records with reviewed MoHFW/NHM/WHO/ICMR PDFs using the Knowledge Base upload page.
+- **OCR for Scanned PDFs:** Scanned image-only PDFs require Tesseract OCR before ingestion.
+- **Semantic Vector Embeddings:** RRF fusion and vector search are wired in `retrieval/engine.py`, waiting on a local embedding model (`intfloat/multilingual-e5-small` / Ollama embeddings) and FAISS index generation.
+- **LangGraph Agentic Workflow:** Not yet added; current RAG pipeline uses deterministic, bounded Python orchestration.
+- **Clinical Validation:** Not performed.
+
+## Docs
+
 - [Project Progress Tracker](docs/PROJECT_PROGRESS.md)
 - [Architecture Decision Records](docs/architecture/DECISIONS.md)
-
-## Current Status
-
-- **Phase:** Phase 0 — Environment Setup & Repository Initialization
-- **Version:** Pre-development
-- **Hardware Baseline:** Verified (AMD Ryzen AI 7 445, ~16 GB RAM, Radeon 840M iGPU + NPU, CPU fallback baseline)
-- **Git Repository:** Initialized locally on branch `main` (GitHub remote `veda-ai` pending creation)
-
-## License
-
-To be selected and verified before public distribution.

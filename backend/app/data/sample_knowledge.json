@@ -1,0 +1,80 @@
+[
+  {
+    "doc_id": "DEMO-ASHA-001",
+    "title": "DEMO Reference: ASHA Community Worker Role Overview",
+    "source_org": "VEDA AI Demo Dataset (Placeholder — Replace in Phase 6 with Verified Official Manual)",
+    "publication_date": "2026-01-01",
+    "version": "0.1-demo",
+    "language": "en",
+    "category": "ASHA worker responsibilities",
+    "page_number": 1,
+    "review_status": "demo_unverified",
+    "keywords": ["asha", "role", "responsibilities", "community", "visit", "household", "home visit", "आशा", "जबाबदारी", "जिम्मेदारी"],
+    "content": "ASHA workers act as a bridge between the community and the public health system by supporting health awareness, home visits, immunization mobilization, maternal and child health follow-up, and timely referral to the nearest health facility. [DEMO placeholder for V0.1 pipeline testing only.]"
+  },
+  {
+    "doc_id": "DEMO-MAT-002",
+    "title": "DEMO Reference: Antenatal Care (ANC) Awareness Notes",
+    "source_org": "VEDA AI Demo Dataset (Placeholder — Replace in Phase 6 with Verified MoHFW/NHM PDF)",
+    "publication_date": "2026-01-01",
+    "version": "0.1-demo",
+    "language": "en",
+    "category": "Maternal healthcare",
+    "page_number": 2,
+    "review_status": "demo_unverified",
+    "keywords": ["anc", "antenatal", "pregnancy", "pregnant", "maternal", "checkup", "गर्भवती", "गर्भधारणा", "प्रसूती"],
+    "content": "Regular antenatal checkups help monitor maternal and fetal wellbeing, identify warning signs early, and connect pregnant women with qualified health staff at the Sub-Centre or Primary Health Centre (PHC). Refer any danger signs promptly to a medical officer. [DEMO placeholder for V0.1 pipeline testing only.]"
+  },
+  {
+    "doc_id": "DEMO-IMM-003",
+    "title": "DEMO Reference: Immunization Record & Mobilization",
+    "source_org": "VEDA AI Demo Dataset (Placeholder — Replace in Phase 6 with Verified UIP/NHM Schedule)",
+    "publication_date": "2026-01-01",
+    "version": "0.1-demo",
+    "language": "en",
+    "category": "Immunization",
+    "page_number": 3,
+    "review_status": "demo_unverified",
+    "keywords": ["vaccine", "vaccination", "immunization", "schedule", "mcp", "card", "लसीकरण", "टीकाकरण", "टीका", "लस"],
+    "content": "Community health workers help families track upcoming routine immunization sessions using the Mother and Child Protection (MCP) card and encourage visiting the authorized vaccination session site on schedule. Always verify the latest official national schedule before counseling. [DEMO placeholder for V0.1 pipeline testing only.]"
+  },
+  {
+    "doc_id": "DEMO-HYG-004",
+    "title": "DEMO Reference: Hand Hygiene & Safe Water Awareness",
+    "source_org": "VEDA AI Demo Dataset (Placeholder — Replace in Phase 6 with Verified Official Guideline)",
+    "publication_date": "2026-01-01",
+    "version": "0.1-demo",
+    "language": "en",
+    "category": "Hygiene and sanitation",
+    "page_number": 1,
+    "review_status": "demo_unverified",
+    "keywords": ["hand", "wash", "handwashing", "hygiene", "sanitation", "water", "clean", "स्वच्छता", "हात", "हाथ", "पाणी", "पानी"],
+    "content": "Washing hands with soap and clean water at critical times—such as before preparing or eating food, before feeding children, and after using the toilet—helps reduce the spread of common diarrheal and respiratory infections. [DEMO placeholder for V0.1 pipeline testing only.]"
+  },
+  {
+    "doc_id": "DEMO-NUT-005",
+    "title": "DEMO Reference: Basic Nutrition Awareness for Families",
+    "source_org": "VEDA AI Demo Dataset (Placeholder — Replace in Phase 6 with Verified Official Guideline)",
+    "publication_date": "2026-01-01",
+    "version": "0.1-demo",
+    "language": "en",
+    "category": "Nutrition",
+    "page_number": 4,
+    "review_status": "demo_unverified",
+    "keywords": ["nutrition", "diet", "food", "balanced", "iron", "anemia", "पोषण", "आहार", "रक्तक्षय"],
+    "content": "Balanced nutrition using locally available grains, pulses, seasonal vegetables, fruits, and safe drinking water supports general health. For suspected nutritional deficiency or anemia, refer individuals to a qualified health facility for proper screening. [DEMO placeholder for V0.1 pipeline testing only.]"
+  },
+  {
+    "doc_id": "DEMO-REF-006",
+    "title": "DEMO Reference: Referral Workflow Guidelines",
+    "source_org": "VEDA AI Demo Dataset (Placeholder — Replace in Phase 6 with Verified Official Manual)",
+    "publication_date": "2026-01-01",
+    "version": "0.1-demo",
+    "language": "en",
+    "category": "Referral guidelines",
+    "page_number": 5,
+    "review_status": "demo_unverified",
+    "keywords": ["referral", "refer", "phc", "chc", "hospital", "ambulance", "108", "संदर्भ", "रुग्णालय", "अस्पताल"],
+    "content": "Frontline workers must escalate any unclear, worsening, or high-risk health concern to the nearest Sub-Centre, Primary Health Centre (PHC), Community Health Centre (CHC), or District Hospital, using emergency transport (108 where available) for urgent cases. [DEMO placeholder for V0.1 pipeline testing only.]"
+  }
+]

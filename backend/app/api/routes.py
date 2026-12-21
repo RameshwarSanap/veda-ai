@@ -1,0 +1,376 @@
+"""FastAPI routes covering chat RAG, search, documents, ingestion, settings, and health."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
+
+from app.core.config import Settings
+from app.database.db import (
+    check_fts5_health,
+    get_connection,
+    get_settings_map,
+    update_settings_map,
+)
+from app.inference.ollama_client import check_ollama_status
+from app.ingestion.pipeline import ingest_document_bytes
+from app.multilingual.language import detect_language
+from app.rag.pipeline import run_rag_query
+from app.retrieval.engine import retrieve_chunks
+from app.schemas.api import (
+    CategoryItem,
+    ChatRequest,
+    ChatResponse,
+    DocumentDetail,
+    DocumentSummary,
+    HealthResponse,
+    PageDetail,
+    SearchResponse,
+    SearchResultItem,
+    SettingsPayload,
+    UploadResponse,
+)
+
+router = APIRouter(prefix="/api", tags=["veda-ai"])
+
+
+def _settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+@router.get("/health", response_model=HealthResponse)
+def health(request: Request) -> HealthResponse:
+    settings = _settings(request)
+    persisted = get_settings_map(settings.db_path)
+    database_ok = False
+    doc_count = 0
+    chunk_count = 0
+    try:
+        with get_connection(settings.db_path) as conn:
+            doc_count = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
+            chunk_count = int(conn.execute("SELECT COUNT(*) FROM document_chunks").fetchone()[0])
+            database_ok = True
+    except Exception:
+        database_ok = False
+
+    ollama = check_ollama_status(
+        settings.ollama_base_url,
+        persisted.get("ollama_model", settings.ollama_model),
+        timeout=1.0,
+    )
+    return HealthResponse(
+        status="ok" if database_ok else "degraded",
+        app_name=settings.app_name,
+        version=settings.app_version,
+        offline_mode=True,
+        database_ok=database_ok,
+        fts5_ok=check_fts5_health(settings.db_path),
+        document_count=doc_count,
+        chunk_count=chunk_count,
+        ollama=ollama,
+        privacy_note="Local-only processing on localhost. No patient-identifiable data or cloud API calls.",
+    )
+
+
+@router.post("/chat", response_model=ChatResponse)
+def chat(payload: ChatRequest, request: Request) -> ChatResponse:
+    settings = _settings(request)
+    persisted = get_settings_map(settings.db_path)
+    use_llm = payload.use_llm and persisted.get("use_local_llm", "true").lower() == "true"
+    effective_req = payload.model_copy(update={"use_llm": use_llm})
+    return run_rag_query(
+        request=effective_req,
+        settings=settings,
+        retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
+        ollama_model=persisted.get("ollama_model", settings.ollama_model),
+    )
+
+
+@router.get("/search", response_model=SearchResponse)
+def search(
+    request: Request,
+    q: str = Query(..., min_length=1, max_length=500),
+    category: str | None = Query(default=None),
+    language: str = Query(default="auto"),
+    top_k: int = Query(default=6, ge=1, le=20),
+    approved_only: bool = Query(default=False),
+) -> SearchResponse:
+    settings = _settings(request)
+    persisted = get_settings_map(settings.db_path)
+    detected_lang = detect_language(q, hint=None if language == "auto" else language)
+    chunks, executed_mode = retrieve_chunks(
+        db_path=settings.db_path,
+        query=q,
+        category=category or None,
+        top_k=top_k,
+        mode=persisted.get("retrieval_mode", "hybrid"),
+        approved_only=approved_only,
+    )
+    items = [
+        SearchResultItem(
+            chunk_id=c.chunk_id,
+            doc_id=c.doc_id,
+            title=c.title,
+            source_org=c.source_org,
+            category=c.category,
+            language=c.language,
+            page_number=c.page_number,
+            section_heading=c.section_heading,
+            review_status=c.review_status,
+            content=c.content,
+            score=c.score,
+            bm25_rank=c.bm25_rank,
+            vector_rank=c.vector_rank,
+        )
+        for c in chunks
+    ]
+    return SearchResponse(
+        query=q,
+        detected_language=detected_lang,
+        retrieval_mode=executed_mode,
+        total=len(items),
+        results=items,
+    )
+
+
+@router.get("/categories", response_model=list[CategoryItem])
+def list_categories(request: Request) -> list[CategoryItem]:
+    settings = _settings(request)
+    with get_connection(settings.db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT hc.id, hc.name, hc.description, COUNT(d.doc_id) AS doc_count
+            FROM healthcare_categories hc
+            LEFT JOIN documents d ON d.category_id = hc.id
+            GROUP BY hc.id
+            ORDER BY hc.name ASC
+            """
+        ).fetchall()
+    return [
+        CategoryItem(
+            id=int(r["id"]),
+            name=str(r["name"]),
+            description=str(r["description"] or ""),
+            document_count=int(r["doc_count"]),
+        )
+        for r in rows
+    ]
+
+
+@router.get("/documents", response_model=list[DocumentSummary])
+def list_documents(
+    request: Request,
+    category: str | None = Query(default=None),
+) -> list[DocumentSummary]:
+    settings = _settings(request)
+    where = "WHERE dv.is_current = 1"
+    params: list[object] = []
+    if category:
+        where += " AND hc.name = ?"
+        params.append(category)
+
+    with get_connection(settings.db_path) as conn:
+        rows = conn.execute(
+            f"""
+            SELECT
+                d.doc_id,
+                d.title,
+                so.name AS source_org,
+                hc.name AS category,
+                d.language,
+                dv.version,
+                dv.publication_date,
+                dv.review_status,
+                dv.checksum,
+                dv.file_name,
+                d.created_at,
+                (SELECT COUNT(*) FROM document_pages p WHERE p.version_id = dv.id) AS page_count,
+                (SELECT COUNT(*) FROM document_chunks c WHERE c.version_id = dv.id) AS chunk_count
+            FROM documents d
+            JOIN document_versions dv ON dv.doc_id = d.doc_id
+            JOIN source_organizations so ON so.id = d.source_org_id
+            JOIN healthcare_categories hc ON hc.id = d.category_id
+            {where}
+            ORDER BY d.created_at DESC, d.doc_id ASC
+            """,
+            params,
+        ).fetchall()
+
+    return [
+        DocumentSummary(
+            doc_id=str(r["doc_id"]),
+            title=str(r["title"]),
+            source_org=str(r["source_org"]),
+            category=str(r["category"]),
+            language=str(r["language"]),
+            version=str(r["version"]),
+            publication_date=str(r["publication_date"] or ""),
+            review_status=str(r["review_status"]),
+            checksum=str(r["checksum"]),
+            page_count=int(r["page_count"]),
+            chunk_count=int(r["chunk_count"]),
+            file_name=r["file_name"],
+            created_at=str(r["created_at"]),
+        )
+        for r in rows
+    ]
+
+
+@router.get("/documents/{doc_id}", response_model=DocumentDetail)
+def get_document(doc_id: str, request: Request) -> DocumentDetail:
+    settings = _settings(request)
+    with get_connection(settings.db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT
+                d.doc_id,
+                d.title,
+                so.name AS source_org,
+                hc.name AS category,
+                d.language,
+                dv.id AS version_id,
+                dv.version,
+                dv.publication_date,
+                dv.review_status,
+                dv.checksum,
+                dv.file_name,
+                d.created_at,
+                (SELECT COUNT(*) FROM document_pages p WHERE p.version_id = dv.id) AS page_count,
+                (SELECT COUNT(*) FROM document_chunks c WHERE c.version_id = dv.id) AS chunk_count
+            FROM documents d
+            JOIN document_versions dv ON dv.doc_id = d.doc_id AND dv.is_current = 1
+            JOIN source_organizations so ON so.id = d.source_org_id
+            JOIN healthcare_categories hc ON hc.id = d.category_id
+            WHERE d.doc_id = ?
+            """,
+            (doc_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+
+        page_rows = conn.execute(
+            """
+            SELECT page_number, printed_page, section_heading, content
+            FROM document_pages
+            WHERE version_id = ?
+            ORDER BY page_number ASC
+            """,
+            (int(row["version_id"]),),
+        ).fetchall()
+
+    return DocumentDetail(
+        doc_id=str(row["doc_id"]),
+        title=str(row["title"]),
+        source_org=str(row["source_org"]),
+        category=str(row["category"]),
+        language=str(row["language"]),
+        version=str(row["version"]),
+        publication_date=str(row["publication_date"] or ""),
+        review_status=str(row["review_status"]),
+        checksum=str(row["checksum"]),
+        page_count=int(row["page_count"]),
+        chunk_count=int(row["chunk_count"]),
+        file_name=row["file_name"],
+        created_at=str(row["created_at"]),
+        pages=[
+            PageDetail(
+                page_number=int(p["page_number"]),
+                printed_page=p["printed_page"],
+                section_heading=str(p["section_heading"] or ""),
+                content=str(p["content"]),
+            )
+            for p in page_rows
+        ],
+    )
+
+
+@router.post("/documents/upload", response_model=UploadResponse)
+async def upload_document(
+    request: Request,
+    file: UploadFile = File(...),
+    title: str | None = Form(default=None),
+    source_org: str = Form(default="User Uploaded Local Document"),
+    category: str = Form(default="Community health awareness"),
+    language: str = Form(default="auto"),
+    version: str = Form(default="1.0"),
+    publication_date: str = Form(default=""),
+) -> UploadResponse:
+    settings = _settings(request)
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Missing filename.")
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(raw_bytes) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds maximum allowed size ({settings.max_upload_bytes // (1024 * 1024)} MB).",
+        )
+
+    try:
+        result = ingest_document_bytes(
+            db_path=settings.db_path,
+            docs_dir=settings.docs_dir,
+            file_name=file.filename,
+            raw_bytes=raw_bytes,
+            title=title,
+            source_org=source_org,
+            category=category,
+            language=language,
+            version=version,
+            publication_date=publication_date,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    return UploadResponse(
+        doc_id=result.doc_id,
+        title=result.title,
+        file_name=result.file_name,
+        checksum=result.checksum,
+        duplicate=result.duplicate,
+        page_count=result.page_count,
+        chunk_count=result.chunk_count,
+        review_status=result.review_status,
+        message=result.message,
+    )
+
+
+@router.get("/settings", response_model=SettingsPayload)
+def read_settings(request: Request) -> SettingsPayload:
+    settings = _settings(request)
+    raw = get_settings_map(settings.db_path)
+    return SettingsPayload(
+        default_language=raw.get("default_language", "auto"),
+        retrieval_mode=raw.get("retrieval_mode", "hybrid"),
+        top_k=int(raw.get("top_k", str(settings.default_top_k))),
+        use_local_llm=raw.get("use_local_llm", "true").lower() == "true",
+        ollama_model=raw.get("ollama_model", settings.ollama_model),
+        approved_only=raw.get("approved_only", "false").lower() == "true",
+    )
+
+
+@router.put("/settings", response_model=SettingsPayload)
+def save_settings(payload: SettingsPayload, request: Request) -> SettingsPayload:
+    settings = _settings(request)
+    raw = update_settings_map(
+        settings.db_path,
+        {
+            "default_language": payload.default_language,
+            "retrieval_mode": payload.retrieval_mode,
+            "top_k": str(payload.top_k),
+            "use_local_llm": "true" if payload.use_local_llm else "false",
+            "ollama_model": payload.ollama_model,
+            "approved_only": "true" if payload.approved_only else "false",
+        },
+    )
+    return SettingsPayload(
+        default_language=raw["default_language"],
+        retrieval_mode=raw["retrieval_mode"],
+        top_k=int(raw["top_k"]),
+        use_local_llm=raw["use_local_llm"].lower() == "true",
+        ollama_model=raw["ollama_model"],
+        approved_only=raw["approved_only"].lower() == "true",
+    )

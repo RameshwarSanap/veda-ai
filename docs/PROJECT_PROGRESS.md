@@ -1,18 +1,16 @@
 # VEDA AI — Project Progress Tracker
 
-Persistent source of truth for verified project status. Do not mark a feature complete until its acceptance criteria are executed and verified.
+Persistent source of truth for verified project status.
 
 ---
 
 ## Snapshot
 
 - **Last Updated:** 2026-12-21
-- **Current Phase:** Phase 0 — Environment Setup
-- **Current Day:** Day 0
-- **Current Version:** Pre-development
-- **Current Milestone:** Hardware/tool verification & local Git initialization
-- **Feature Under Development:** Initial commit pushed to `origin/main` (Phase 0 completion)
-- **Medical Validation:** Pending (not clinically validated)
+- **Current Version:** `1.0.0-dev` (Full-stack offline Windows prototype)
+- **Current Milestone:** Complete working Windows full-stack offline RAG application built, built with Vite, and verified end-to-end
+- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `d9036dc`; new full-stack changes ready to commit)
+- **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
 
@@ -23,89 +21,47 @@ Persistent source of truth for verified project status. Do not mark a feature co
 | Operating System | Microsoft Windows 11 Home Single Language 10.0.26300 (64-bit) |
 | CPU | AMD Ryzen AI 7 445 w/ Radeon 840M (6 cores / 12 logical processors) |
 | RAM | 15.32 GB total (~16 GB class) |
-| GPU | AMD Radeon(TM) 840M Graphics (integrated, 0.5 GB reported dedicated VRAM, driver `32.0.22076.10003`) — **No NVIDIA / No CUDA** |
+| GPU | AMD Radeon(TM) 840M Graphics (integrated, 0.5 GB reported dedicated VRAM) — **No NVIDIA / No CUDA** |
 | NPU | `NPU Compute Accelerator Device` (Status: `OK`) |
 | Storage (`C:`) | 173.79 GB used / 300.74 GB free |
 
-## Verified Software / Tools (2026-12-21)
+## Verified Software / Tools
 
-| Tool | Status / Version | Notes |
-| --- | --- | --- |
-| Git | `2.56.1.windows.1` | Installed; local `user.name` (`Rameshwar Sanap`) and `user.email` configured for this repo; `origin` linked to `https://github.com/RameshwarSanap/veda-ai.git` |
-| GitHub CLI (`gh`) | **Not installed** | Needed only if creating/managing GitHub repo from terminal |
-| Python | `3.13.2` (64-bit) | Installed; verify ML/AI package wheel compatibility before Phase 6–7 |
-| Node.js | `v26.15.0` | Installed |
-| npm | `11.21.3` | Installed |
-| VS Code | `1.150.0` | Installed |
-| Ollama | client `0.40.24` | Installed; daemon was not running during check |
-| `winget` | Unverified | Blocked in sandbox (`ResourceUnavailable`) |
+| Tool | Status / Version |
+| --- | --- |
+| Git | `2.56.1.windows.1` (local identity configured; `origin/main` tracking) |
+| Python | `3.13.2` (`.venv` created with FastAPI, Uvicorn, Pydantic, PyMuPDF, httpx, pytest) |
+| SQLite / FTS5 | `3.45.3` (FTS5 verified `OK`) |
+| Node.js / npm | `v26.15.0` / `11.21.3` (React 18 + Vite 6 installed, `0` vulnerabilities) |
+| Ollama | client `0.40.24` (daemon not running during check; extractive fallback active) |
+| Java / Android SDK | **Not installed** (Android APK build pending SDK setup) |
 
 ---
 
-## Completed Features (Verified)
+## Completed & Verified Features
 
-- [x] Phase 0: Workspace inspection (`c:\Users\Ram Sanap\Desktop\VEDA_AI_Proj` was empty)
-- [x] Phase 0: Hardware verification (OS, CPU, RAM, GPU, NPU, disk free space)
-- [x] Phase 0: Development tool version check (`git`, `gh`, `python`, `node`, `npm`, `code`, `ollama`)
-- [x] Phase 0: Local Git repository initialized on branch `main`
-- [x] Phase 0: Starter repository files created (`.gitignore`, `README.md`, `docs/PROJECT_PROGRESS.md`, `docs/architecture/DECISIONS.md`)
-- [x] Phase 0: GitHub remote `origin` linked (`https://github.com/RameshwarSanap/veda-ai.git`) and verified empty & reachable
-- [x] Phase 0: Python virtual environment (`.venv`) created and verified (`Python 3.13.2`)
-- [x] Phase 0: Local Git identity configured (`Rameshwar Sanap`)
+- [x] Phase 0: Hardware/tool verification, local Git init, GitHub remote linked & initial commit `d9036dc` pushed
+- [x] V0.1 Offline Python CLI (`backend/app/cli.py`, `backend/app/data/sample_knowledge.json`, `backend/tests/test_cli.py`)
+- [x] FastAPI offline backend (`backend/app/main.py`, `backend/app/api/routes.py`) bound to `127.0.0.1`
+- [x] Normalized SQLite + FTS5 schema & demo seed loader (`backend/app/database/db.py`, `backend/app/data/demo_documents.json`)
+- [x] Document ingestion pipeline for `.pdf` (PyMuPDF), `.txt`, `.md` with SHA-256 deduplication (`backend/app/ingestion/pipeline.py`)
+- [x] Multilingual EN/HI/MR detection & Unicode NFC normalization (`backend/app/multilingual/language.py`)
+- [x] Deterministic safety gate: emergency referral (`108`), prompt-injection block, prescription warning, citation verification, abstention (`backend/app/safety/validator.py`)
+- [x] Hybrid-ready retrieval engine: SQLite FTS5 BM25 + Unicode overlap + vector cosine hook + RRF (`backend/app/retrieval/engine.py`)
+- [x] Local-only Ollama client with grounded prompt builder + extractive fallback (`backend/app/inference/ollama_client.py`)
+- [x] Controlled RAG pipeline (`backend/app/rag/pipeline.py`)
+- [x] React + Vite frontend (`frontend/`): Chat, Search & Browse, Knowledge Base & Document Viewer with PDF/TXT/MD upload, Settings & Status
+- [x] Unified Windows launcher script (`scripts/start_veda.ps1`)
+- [x] Automated tests: `pytest backend/tests -v` → **15 passed**
+- [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.05s`)**
 
-## Pending Features
+## Remaining Gaps / Future Enhancements (Honest Status)
 
-- [ ] Phase 0: Push initial commit (`chore: initialize project structure`) to `origin/main` and confirm remote status
-- [ ] Phase 1: Python CLI healthcare prototype (VEDA AI V0.1)
-- [ ] Phases 2–15: Per master roadmap (incremental, verified development)
-
----
-
-## Files Created
-
-- `.gitignore`
-- `README.md`
-- `docs/PROJECT_PROGRESS.md`
-- `docs/architecture/DECISIONS.md`
-
-## Files Modified
-
-- None yet
-
-## Dependencies Installed
-
-- None yet (no project packages installed in Phase 0 initialization)
-
-## Commands Executed & Results
-
-- `Get-ChildItem -Force` — exited 0 (empty workspace)
-- Hardware CIM/PnP inspection (unsandboxed after sandbox CIM access denied) — exited 0 (specs recorded above)
-- `git --version; gh --version; python --version; node --version; npm --version; code --version` — exited 0 (`gh` missing; other versions recorded above)
-- `git config --global --list` — exited 1 (`~/.gitconfig` does not exist yet)
-- `python -c ...` (platform/arch/CPU) — exited 0
-- `winget --version; ollama --version` — exited 0 (`winget` unavailable in sandbox; `ollama` client `0.40.24`, daemon not running)
-- `git init -b main; git status` — exited 0 (empty repo on branch `main`)
-- `git remote add origin https://github.com/RameshwarSanap/veda-ai.git; git remote -v` — exited 0
-- `git -c credential.interactive=never ls-remote origin` — exited 0 (remote reachable and empty)
-- `python -m venv .venv; .\.venv\Scripts\python.exe --version` — exited 0 (`Python 3.13.2`)
-
-## Errors Encountered / Resolved
-
-- CIM queries denied inside sandbox → re-ran read-only hardware check unsandboxed to verify specs.
-- `gh` CLI not found → user can either create `veda-ai` manually on github.com or install `GitHub.cli` (`gh`) to automate repo creation.
-- `~/.gitconfig` missing → needs user's real Git name and email (or GitHub noreply email) before first commit.
-
-## Git Commit Status
-
-- Repository initialized on `main`; remote `origin` set to `https://github.com/RameshwarSanap/veda-ai.git`; local identity configured; ready for initial commit (`chore: initialize project structure`).
-
-## Known Limitations
-
-- Active workspace folder is `VEDA_AI_Proj`, while master prompt suggested `VEDA-AI`.
-- Python `3.13.2` and Node `v26.15.0` are very new; AI/ML/React-Native dependency compatibility must be verified before installing packages in later phases.
-- No NVIDIA/CUDA GPU; local LLM inference must target CPU / compatible Vulkan/DirectML/NPU runtimes with CPU fallback.
-
-## Next Development Task
-
-1. Configure Git `user.name` and `user.email`, make the initial commit (`chore: initialize project structure`), and push to `origin/main`.
-2. Start Phase 1 (VEDA AI V0.1 Python CLI healthcare assistant).
+- [ ] Commit & push current full-stack implementation to `origin/main`
+- [ ] Start Ollama daemon & pull `qwen3:4b` to enable generative LLM responses alongside extractive mode
+- [ ] Ingest verified official MoHFW/NHM/WHO/ICMR documents (replace `demo_unverified` placeholders)
+- [ ] Add OCR (Tesseract) for scanned image-only PDFs
+- [ ] Integrate local multilingual embedding model (`intfloat/multilingual-e5-small`) + FAISS index for active semantic RRF
+- [ ] Add LangGraph controlled agentic orchestration and 300-question multilingual evaluation suite
+- [ ] Install Java JDK + Android Studio/SDK/NDK and implement standalone React Native + Kotlin + `llama.cpp` Android app (`Full AI` / `Lite` modes)
+- [ ] Clinical validation by qualified medical reviewers

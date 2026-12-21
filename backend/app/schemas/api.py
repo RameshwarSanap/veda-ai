@@ -1,0 +1,170 @@
+"""Strict Pydantic schemas shared across API routes and services."""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+
+class Citation(BaseModel):
+    """Verified citation referencing an exact stored document chunk and page."""
+
+    chunk_id: str
+    doc_id: str
+    title: str
+    source_org: str
+    category: str
+    language: str
+    version: str
+    page_number: int
+    section_heading: str
+    review_status: str
+    excerpt: str
+    score: float
+
+
+class ChatRequest(BaseModel):
+    """Incoming user chat / RAG query."""
+
+    query: str = Field(..., min_length=1, max_length=2000)
+    language: str = Field(default="auto", pattern="^(auto|en|hi|mr)$")
+    category: str | None = Field(default=None, max_length=120)
+    top_k: int = Field(default=4, ge=1, le=10)
+    use_llm: bool = Field(default=True)
+    approved_only: bool = Field(default=False)
+
+
+class ChatResponse(BaseModel):
+    """Structured RAG response with grounded citations and safety flags."""
+
+    query: str
+    detected_language: str
+    safety_status: str
+    safety_warning: str | None = None
+    abstained: bool
+    answer: str
+    disclaimer: str
+    citations: list[Citation] = Field(default_factory=list)
+    engine: str
+    retrieval_mode: str
+    latency_ms: float
+
+
+class SearchResultItem(BaseModel):
+    """Single passage returned by keyword/hybrid search."""
+
+    chunk_id: str
+    doc_id: str
+    title: str
+    source_org: str
+    category: str
+    language: str
+    page_number: int
+    section_heading: str
+    review_status: str
+    content: str
+    score: float
+    bm25_rank: int | None = None
+    vector_rank: int | None = None
+
+
+class SearchResponse(BaseModel):
+    """Response wrapper for search endpoint."""
+
+    query: str
+    detected_language: str
+    retrieval_mode: str
+    total: int
+    results: list[SearchResultItem]
+
+
+class CategoryItem(BaseModel):
+    """Healthcare category metadata."""
+
+    id: int
+    name: str
+    description: str
+    document_count: int
+
+
+class DocumentSummary(BaseModel):
+    """High-level registered document record."""
+
+    doc_id: str
+    title: str
+    source_org: str
+    category: str
+    language: str
+    version: str
+    publication_date: str
+    review_status: str
+    checksum: str
+    page_count: int
+    chunk_count: int
+    file_name: str | None = None
+    created_at: str
+
+
+class PageDetail(BaseModel):
+    """Single extracted page for the Document Viewer."""
+
+    page_number: int
+    printed_page: str | None = None
+    section_heading: str
+    content: str
+
+
+class DocumentDetail(DocumentSummary):
+    """Full document record including page contents."""
+
+    pages: list[PageDetail] = Field(default_factory=list)
+
+
+class UploadResponse(BaseModel):
+    """Result returned after ingesting a local PDF, TXT, or Markdown file."""
+
+    doc_id: str
+    title: str
+    file_name: str
+    checksum: str
+    duplicate: bool
+    page_count: int
+    chunk_count: int
+    review_status: str
+    message: str
+
+
+class SettingsPayload(BaseModel):
+    """Persistent user-configurable local application settings."""
+
+    default_language: str = Field(default="auto", pattern="^(auto|en|hi|mr)$")
+    retrieval_mode: str = Field(default="hybrid", pattern="^(hybrid|keyword)$")
+    top_k: int = Field(default=4, ge=1, le=10)
+    use_local_llm: bool = Field(default=True)
+    ollama_model: str = Field(default="qwen3:4b", min_length=1, max_length=120)
+    approved_only: bool = Field(default=False)
+
+
+class OllamaStatus(BaseModel):
+    """Local Ollama runtime availability snapshot."""
+
+    reachable: bool
+    base_url: str
+    configured_model: str
+    available_models: list[str] = Field(default_factory=list)
+    model_ready: bool = False
+    error: str | None = None
+
+
+class HealthResponse(BaseModel):
+    """Backend health, offline status, and knowledge base statistics."""
+
+    status: str
+    app_name: str
+    version: str
+    offline_mode: bool
+    database_ok: bool
+    fts5_ok: bool
+    document_count: int
+    chunk_count: int
+    ollama: OllamaStatus
+    privacy_note: str

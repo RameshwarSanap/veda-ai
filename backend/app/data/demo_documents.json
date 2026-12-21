@@ -1,0 +1,172 @@
+[
+  {
+    "doc_id": "DEMO-ASHA-001",
+    "title": "DEMO Reference: ASHA Worker Role & Home Visits",
+    "source_org": "VEDA AI Demo Seed (Replace with Official NHM/MoHFW ASHA Module)",
+    "category": "ASHA worker responsibilities",
+    "language": "en",
+    "version": "1.0-demo",
+    "publication_date": "2026-01-01",
+    "review_status": "demo_unverified",
+    "file_name": "demo_asha_overview.txt",
+    "pages": [
+      {
+        "page_number": 1,
+        "section_heading": "Core Community Responsibilities",
+        "keywords": ["asha", "role", "responsibilities", "community", "bridge", "mobilization", "आशा", "जबाबदारी", "जिम्मेदारी"],
+        "content": "Accredited Social Health Activists (ASHA) act as a vital bridge between rural communities and the public healthcare system. Key responsibilities include raising awareness on health, nutrition, and hygiene; mobilizing families for routine immunization and antenatal visits; and facilitating timely referral to the nearest health facility. [DEMO placeholder record — replace via Knowledge Base Upload with verified official NHM/MoHFW manuals.]"
+      },
+      {
+        "page_number": 2,
+        "section_heading": "Home Visit Preparation & Record Keeping",
+        "keywords": ["home visit", "records", "register", "mcp card", "follow-up", "गृहभेट", "नोंद", "गृह भ्रमण"],
+        "content": "During household visits, frontline workers maintain updated registers, review the Mother and Child Protection (MCP) card with families, note upcoming checkups or vaccination dates, and check for warning signs that need medical officer review. Respect privacy and escalate any urgent concerns immediately. [DEMO placeholder record.]"
+      }
+    ]
+  },
+  {
+    "doc_id": "DEMO-MAT-002",
+    "title": "DEMO Reference: Maternal Health & Antenatal Care",
+    "source_org": "VEDA AI Demo Seed (Replace with Official MoHFW Maternal Health Guidelines)",
+    "category": "Maternal healthcare",
+    "language": "en",
+    "version": "1.0-demo",
+    "publication_date": "2026-01-01",
+    "review_status": "demo_unverified",
+    "file_name": "demo_maternal_anc.txt",
+    "pages": [
+      {
+        "page_number": 1,
+        "section_heading": "Importance of Antenatal Checkups (ANC)",
+        "keywords": ["anc", "antenatal", "pregnancy", "pregnant", "maternal", "checkup", "sub-centre", "phc", "गर्भवती", "गर्भधारणा", "प्रसूती", "माता"],
+        "content": "Early registration and regular antenatal care (ANC) visits at the Sub-Centre or Primary Health Centre (PHC) help monitor maternal and fetal wellbeing, support anemia screening, review nutrition, and prepare a safe birth plan with qualified healthcare personnel. [DEMO placeholder record — always verify against current MoHFW/NHM maternal guidelines.]"
+      },
+      {
+        "page_number": 2,
+        "section_heading": "Danger Signs Requiring Immediate Referral",
+        "keywords": ["danger signs", "warning", "swelling", "fever", "headache", "bleeding", "referral", "धोकादायक चिन्हे", "खतरे के संकेत"],
+        "content": "Families should be counseled to seek immediate medical attention at a PHC, CHC, or hospital for any pregnancy danger signs such as severe headache, blurred vision, high fever, persistent vomiting, reduced fetal movement, or bleeding. Do not delay urgent care. [DEMO placeholder record.]"
+      }
+    ]
+  },
+  {
+    "doc_id": "DEMO-CH-003",
+    "title": "DEMO Reference: Newborn & Child Healthcare Awareness",
+    "source_org": "VEDA AI Demo Seed (Replace with Official NHM/HBNC Guidelines)",
+    "category": "Child healthcare",
+    "language": "en",
+    "version": "1.0-demo",
+    "publication_date": "2026-01-01",
+    "review_status": "demo_unverified",
+    "file_name": "demo_child_care.txt",
+    "pages": [
+      {
+        "page_number": 1,
+        "section_heading": "Newborn Warmth & Feeding Awareness",
+        "keywords": ["newborn", "child", "baby", "warmth", "breastfeeding", "hygiene", "hbnc", "नवजात", "बाळ", "शिशु", "बच्चे"],
+        "content": "Routine newborn follow-up emphasizes keeping the baby warm, practicing hand hygiene before handling the infant, supporting early and exclusive breastfeeding counseling per national guidelines, and tracking growth milestones with the family. [DEMO placeholder record.]"
+      },
+      {
+        "page_number": 2,
+        "section_heading": "When to Refer a Sick Child",
+        "keywords": ["sick child", "fever", "fast breathing", "poor feeding", "lethargy", "diarrhea", "referral", "ताप", "बुखार", "जुलाब", "दस्त"],
+        "content": "Any newborn or young child who is unusually drowsy, unable to feed, has persistent fever, fast breathing, or repeated diarrhea should be referred promptly to a qualified doctor at the nearest health facility. VEDA AI cannot diagnose or prescribe for children. [DEMO placeholder record.]"
+      }
+    ]
+  },
+  {
+    "doc_id": "DEMO-IMM-004",
+    "title": "DEMO Reference: Immunization Mobilization & MCP Card",
+    "source_org": "VEDA AI Demo Seed (Replace with Official UIP/MoHFW Schedule)",
+    "category": "Immunization",
+    "language": "en",
+    "version": "1.0-demo",
+    "publication_date": "2026-01-01",
+    "review_status": "demo_unverified",
+    "file_name": "demo_immunization.txt",
+    "pages": [
+      {
+        "page_number": 1,
+        "section_heading": "Routine Immunization Tracking",
+        "keywords": ["vaccine", "vaccination", "immunization", "schedule", "mcp", "card", "uip", "session", "लसीकरण", "लस", "टीकाकरण", "टीका"],
+        "content": "Frontline workers help families check upcoming routine immunization dates on the Mother and Child Protection (MCP) card and encourage attending authorized Village Health, Sanitation and Nutrition Day (VHSND) or PHC vaccination sessions. Always consult the latest official Universal Immunization Programme (UIP) chart for exact vaccine schedules. [DEMO placeholder record.]"
+      }
+    ]
+  },
+  {
+    "doc_id": "DEMO-NUT-005",
+    "title": "DEMO Reference: Family Nutrition & Anemia Awareness",
+    "source_org": "VEDA AI Demo Seed (Replace with Official MoHFW/NIN Guidelines)",
+    "category": "Nutrition",
+    "language": "en",
+    "version": "1.0-demo",
+    "publication_date": "2026-01-01",
+    "review_status": "demo_unverified",
+    "file_name": "demo_nutrition.txt",
+    "pages": [
+      {
+        "page_number": 1,
+        "section_heading": "Balanced Diet & Local Foods",
+        "keywords": ["nutrition", "diet", "food", "balanced", "grains", "pulses", "vegetables", "iron", "anemia", "पोषण", "आहार", "रक्तक्षय", "खून की कमी"],
+        "content": "Encouraging locally available grains, pulses, seasonal green vegetables, fruits, and safe drinking water supports everyday family nutrition. For suspected anemia or severe undernutrition, refer the individual to the nearest health facility for proper clinical screening and official supplementation guidance. [DEMO placeholder record.]"
+      }
+    ]
+  },
+  {
+    "doc_id": "DEMO-HYG-006",
+    "title": "DEMO Reference: Hand Hygiene, Safe Water & Sanitation",
+    "source_org": "VEDA AI Demo Seed (Replace with Official WASH/WHO Guidelines)",
+    "category": "Hygiene and sanitation",
+    "language": "en",
+    "version": "1.0-demo",
+    "publication_date": "2026-01-01",
+    "review_status": "demo_unverified",
+    "file_name": "demo_hygiene_wash.txt",
+    "pages": [
+      {
+        "page_number": 1,
+        "section_heading": "Critical Times for Handwashing",
+        "keywords": ["hand", "wash", "handwashing", "soap", "hygiene", "sanitation", "water", "clean", "स्वच्छता", "हात", "हाथ", "पाणी", "पानी"],
+        "content": "Washing hands with soap and clean running water before preparing or eating food, before feeding children, after toilet use, and after caring for a sick person helps reduce transmission of common diarrheal and respiratory infections. Safe covered storage of drinking water is equally important. [DEMO placeholder record.]"
+      }
+    ]
+  },
+  {
+    "doc_id": "DEMO-DIS-007",
+    "title": "DEMO Reference: Vector-Borne Disease Prevention",
+    "source_org": "VEDA AI Demo Seed (Replace with Official NCVBDC Guidelines)",
+    "category": "Disease prevention",
+    "language": "en",
+    "version": "1.0-demo",
+    "publication_date": "2026-01-01",
+    "review_status": "demo_unverified",
+    "file_name": "demo_disease_prevention.txt",
+    "pages": [
+      {
+        "page_number": 1,
+        "section_heading": "Mosquito Control & Fever Awareness",
+        "keywords": ["dengue", "malaria", "mosquito", "prevention", "stagnant water", "net", "fever", "डेंगू", "मलेरिया", "डास", "मच्छर", "तापात"],
+        "content": "Preventing stagnant water around homes, keeping water containers covered, and encouraging protective measures such as mosquito nets reduce breeding sites for vector-borne diseases like dengue and malaria. Refer persistent fever cases promptly to a health facility for testing. [DEMO placeholder record.]"
+      }
+    ]
+  },
+  {
+    "doc_id": "DEMO-REF-008",
+    "title": "DEMO Reference: Rural Referral Pathways & Emergency Transport",
+    "source_org": "VEDA AI Demo Seed (Replace with Official NHM Referral Manual)",
+    "category": "Referral guidelines",
+    "language": "en",
+    "version": "1.0-demo",
+    "publication_date": "2026-01-01",
+    "review_status": "demo_unverified",
+    "file_name": "demo_referral_guidelines.txt",
+    "pages": [
+      {
+        "page_number": 1,
+        "section_heading": "Sub-Centre, PHC, CHC & District Hospital Escalation",
+        "keywords": ["referral", "refer", "phc", "chc", "hospital", "ambulance", "108", "escalation", "संदर्भ", "रुग्णालय", "अस्पताल", "एम्बुलेंस"],
+        "content": "Any unclear, worsening, or high-risk health situation must be escalated to qualified medical staff at the nearest Sub-Centre, Primary Health Centre (PHC), Community Health Centre (CHC), or District Hospital. Arrange emergency transport (such as 108 ambulance where available) without delay for urgent cases. [DEMO placeholder record.]"
+      }
+    ]
+  }
+]

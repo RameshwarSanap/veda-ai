@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 
 from app.agents.workflow import stream_workflow_events
 
@@ -22,7 +22,7 @@ from app.embeddings.service import (
     embed_text_local,
     reindex_all_chunks,
 )
-from app.evaluation.runner import run_evaluation
+from app.evaluation.runner import format_eval_markdown, resolve_eval_dataset, run_evaluation
 from app.inference.ollama_client import check_ollama_status
 from app.ingestion.ocr import is_tesseract_available
 from app.ingestion.pipeline import ingest_document_bytes
@@ -516,6 +516,7 @@ def reindex_embeddings(request: Request) -> ReindexResponse:
 @router.get("/evaluation/run", response_model=EvalSummary)
 def run_benchmark(
     request: Request,
+    dataset: str = Query(default="starter", pattern="^(starter|full90)$"),
     top_k: int = Query(default=3, ge=1, le=10),
 ) -> EvalSummary:
     settings = _settings(request)
@@ -523,6 +524,7 @@ def run_benchmark(
     try:
         return run_evaluation(
             db_path=settings.db_path,
+            eval_path=resolve_eval_dataset(dataset),
             retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
             top_k=top_k,
             ollama_base_url=settings.ollama_base_url,
@@ -530,6 +532,39 @@ def run_benchmark(
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/evaluation/export")
+def export_benchmark(
+    request: Request,
+    dataset: str = Query(default="full90", pattern="^(starter|full90)$"),
+    fmt: str = Query(default="md", pattern="^(md|json)$"),
+    top_k: int = Query(default=3, ge=1, le=10),
+):
+    settings = _settings(request)
+    persisted = get_settings_map(settings.db_path)
+    try:
+        summary = run_evaluation(
+            db_path=settings.db_path,
+            eval_path=resolve_eval_dataset(dataset),
+            retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
+            top_k=top_k,
+            ollama_base_url=settings.ollama_base_url,
+            embedding_model=persisted.get("embedding_model", settings.ollama_embed_model),
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    if fmt == "json":
+        return JSONResponse(
+            content=summary.model_dump(),
+            headers={"Content-Disposition": f'attachment; filename="veda_eval_{dataset}.json"'},
+        )
+    return PlainTextResponse(
+        content=format_eval_markdown(summary),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="veda_eval_{dataset}.md"'},
+    )
 
 
 @router.get("/packages/export")

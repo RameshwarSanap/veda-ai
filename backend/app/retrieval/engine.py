@@ -327,7 +327,11 @@ def retrieve_chunks(
         if mode == "hybrid" and query_embedding:
             vector_hits = _vector_search(conn, query_embedding, category, approved_only, candidate_limit)
 
-    if vector_hits:
+    if mode == "hybrid" and query_embedding:
+        if not vector_hits:
+            # Semantic relevance gate: reject spurious single-word keyword collisions
+            # (e.g., "graphics card" -> "MCP card") when no chunk passes cosine >= 0.45.
+            return [], "hybrid_semantic_gate"
         fused = reciprocal_rank_fusion(bm25_hits, vector_hits, top_k=top_k)
         return fused, "hybrid_rrf"
 

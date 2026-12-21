@@ -88,8 +88,10 @@ export const api = {
     request("/embeddings/reindex", {
       method: "POST",
     }),
-  runEvaluation: (topK = 3) =>
-    request(`/evaluation/run?top_k=${encodeURIComponent(String(topK))}`),
+  runEvaluation: (dataset = "starter", topK = 3) =>
+    request(`/evaluation/run?dataset=${encodeURIComponent(dataset)}&top_k=${encodeURIComponent(String(topK))}`),
+  exportEvaluationUrl: (dataset = "full90", fmt = "md", topK = 3) =>
+    `${API_BASE}/evaluation/export?dataset=${encodeURIComponent(dataset)}&fmt=${encodeURIComponent(fmt)}&top_k=${encodeURIComponent(String(topK))}`,
   archiveDocument: (docId) =>
     request(`/documents/${encodeURIComponent(docId)}/archive`, {
       method: "POST",

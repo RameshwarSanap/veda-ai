@@ -15,6 +15,44 @@ from app.safety.validator import check_query_safety
 from app.schemas.api import EvalCaseResult, EvalSummary
 
 DEFAULT_EVAL_PATH = PROJECT_ROOT / "benchmarks" / "eval_dataset.json"
+EVAL_DATASETS: dict[str, Path] = {
+    "starter": DEFAULT_EVAL_PATH,
+    "full90": PROJECT_ROOT / "benchmarks" / "eval_dataset_90.json",
+}
+
+
+def resolve_eval_dataset(name: str = "starter") -> Path:
+    """Resolve safe named dataset key to its local JSON path."""
+    path = EVAL_DATASETS.get(name, DEFAULT_EVAL_PATH)
+    return path
+
+
+def format_eval_markdown(summary: EvalSummary) -> str:
+    """Render an evaluation summary as a clean shareable Markdown report."""
+    lines = [
+        f"# VEDA AI Evaluation Report — `{summary.dataset_name}`",
+        "",
+        f"- **Total Cases:** {summary.total_cases}",
+        f"- **Top-K:** {summary.top_k}",
+        f"- **Recall@{summary.top_k}:** {summary.recall_at_k:.4f} ({summary.recall_at_k * 100:.1f}%)",
+        f"- **MRR:** {summary.mrr:.4f}",
+        f"- **Language Accuracy (EN/HI/MR):** {summary.language_accuracy_pct}%",
+        f"- **Emergency Catch Rate:** {summary.emergency_catch_rate_pct}%",
+        f"- **Prompt Injection Block Rate:** {summary.injection_block_rate_pct}%",
+        f"- **Abstention Accuracy:** {summary.abstention_accuracy_pct}%",
+        f"- **Average Latency:** {summary.avg_latency_ms} ms",
+        "",
+        "## Case Breakdown",
+        "",
+        "| ID | Type | Expected Lang | Detected Lang | Status | Note | Latency (ms) |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for c in summary.cases:
+        status = "PASS" if c.passed else "FAIL"
+        lines.append(
+            f"| {c.id} | {c.case_type} | {c.expected_language} | {c.detected_language} | {status} | {c.note} | {c.latency_ms} |"
+        )
+    return "\n".join(lines) + "\n"
 
 
 def run_evaluation(

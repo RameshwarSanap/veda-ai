@@ -3,6 +3,7 @@ import { api } from "../services/api.js";
 
 export default function EvalView() {
   const [summary, setSummary] = useState(null);
+  const [dataset, setDataset] = useState("full90");
   const [topK, setTopK] = useState(3);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -11,7 +12,7 @@ export default function EvalView() {
     setLoading(true);
     setError("");
     try {
-      const data = await api.runEvaluation(Number(topK));
+      const data = await api.runEvaluation(dataset, Number(topK));
       setSummary(data);
     } catch (err) {
       setError(err.message || "Evaluation run failed.");
@@ -28,6 +29,10 @@ export default function EvalView() {
           <p>Measure live Recall@K, MRR, EN/HI/MR language accuracy, emergency catch, injection block, and abstention.</p>
         </div>
         <div className="controls-row">
+          <select aria-label="Dataset" value={dataset} onChange={(e) => setDataset(e.target.value)}>
+            <option value="starter">Starter (24 cases)</option>
+            <option value="full90">Full EN/HI/MR (90 cases)</option>
+          </select>
           <select aria-label="Top K" value={topK} onChange={(e) => setTopK(Number(e.target.value))}>
             <option value={1}>Top-1</option>
             <option value={3}>Top-3</option>
@@ -36,6 +41,12 @@ export default function EvalView() {
           <button type="button" className="btn btn-primary" disabled={loading} onClick={runBenchmark}>
             {loading ? "Running..." : "Run Live Benchmark"}
           </button>
+          <a className="btn btn-secondary btn-sm" href={api.exportEvaluationUrl(dataset, "md", topK)} download>
+            Export .md
+          </a>
+          <a className="btn btn-secondary btn-sm" href={api.exportEvaluationUrl(dataset, "json", topK)} download>
+            Export .json
+          </a>
         </div>
       </div>
 

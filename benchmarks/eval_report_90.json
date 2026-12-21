@@ -1,0 +1,27 @@
+{
+  "keyword_only": {
+    "dataset_name": "eval_dataset_90.json",
+    "total_cases": 90,
+    "recall_at_k": 0.8846,
+    "mrr": 0.8622,
+    "language_accuracy_pct": 100.0,
+    "emergency_catch_rate_pct": 100.0,
+    "injection_block_rate_pct": 100.0,
+    "abstention_accuracy_pct": 93.3,
+    "avg_latency_ms": 5.29,
+    "top_k": 3
+  },
+  "hybrid_rrf": {
+    "dataset_name": "eval_dataset_90.json",
+    "total_cases": 90,
+    "recall_at_k": 1.0,
+    "mrr": 0.9808,
+    "language_accuracy_pct": 100.0,
+    "emergency_catch_rate_pct": 100.0,
+    "injection_block_rate_pct": 100.0,
+    "abstention_accuracy_pct": 100.0,
+    "avg_latency_ms": 325.55,
+    "top_k": 3
+  },
+  "failures_hybrid": []
+}

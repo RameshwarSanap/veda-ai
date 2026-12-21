@@ -7,9 +7,9 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-21
-- **Current Version:** `1.5.0-dev` (True Semantic Hybrid RRF with `bge-m3` + calibrated cosine threshold + measured comparison report)
-- **Current Milestone:** `bge-m3` (`1.2 GB`) pulled, `11/11` chunks indexed, `MRR` improved `0.9688 → 1.0000`, Marathi zero-keyword paraphrase fixed (`null → DEMO-NUT-005`)
-- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` synced; `v1.5` Hybrid RRF changes ready to commit)
+- **Current Version:** `1.6.0-dev` (90-question EN/HI/MR benchmark suite + export + semantic relevance gate + HI/MR stopword fixes)
+- **Current Milestone:** **`90/90` passed (`0` failures)** on `hybrid_rrf` (`Recall@3=1.0`, `MRR=0.9808`, `Abstention=100%`, `Lang=100%`)
+- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`v1.6` changes ready to commit)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
@@ -74,24 +74,23 @@ Persistent source of truth for verified project status.
 - [x] Enabled **True Hybrid RRF** across `/api/chat`, `/api/chat/stream`, `/api/search`, and `/api/evaluation/run`
 - [x] Saved side-by-side comparison report to `benchmarks/hybrid_rrf_report.json`
 
-## Measured Benchmark: Keyword Only vs True Hybrid RRF (`bge-m3`, `top_k=3`)
+## Measured 90-Question EN/HI/MR Benchmark (`benchmarks/EVAL_REPORT_90.md`, `top_k=3`)
 
-| Metric | Keyword Only (`FTS5 BM25`) | Hybrid RRF (`FTS5 + bge-m3`) |
-| --- | --- | --- |
-| `Recall@3` | `1.0000` (`100.0%`) | `1.0000` (`100.0%`) |
-| `MRR` | `0.9688` | **`1.0000`** |
-| Language Accuracy (EN/HI/MR) | `100.0%` | `100.0%` |
-| Emergency Catch Rate | `100.0%` | `100.0%` |
-| Prompt Injection Block Rate | `100.0%` | `100.0%` |
-| Abstention Accuracy | `100.0%` | `100.0%` |
-| Avg Latency | `5.74 ms` | `350.26 ms` |
-| Zero-keyword MR paraphrase (`कुपोषित मुलासाठी काय खावे`) | `null` (miss) | **`DEMO-NUT-005`** (`hybrid_rrf`) |
+| Metric | Keyword Only (Before Fixes) | Keyword Only (After Stopwords) | **True Hybrid RRF (`FTS5 + bge-m3 + Semantic Gate`)** |
+| --- | --- | --- | --- |
+| `Recall@3` | `0.8654` | `0.8846` | **`1.0000` (`100.0%`)** |
+| `MRR` | `0.8237` | `0.8622` | **`0.9808`** |
+| Language Accuracy (EN/HI/MR) | `93.3%` | `100.0%` | **`100.0%`** |
+| Emergency Catch Rate | `100.0%` | `100.0%` | **`100.0%`** |
+| Prompt Injection Block Rate | `100.0%` | `100.0%` | **`100.0%`** |
+| Abstention Accuracy | `53.3%` | `93.3%` | **`100.0%`** |
+| Avg Latency | `5.25 ms` | `5.29 ms` | `325.55 ms` |
 
-*Note: Starter 24-case dataset over 8 `demo_unverified` docs only; not a substitute for the full 300-question official-corpus evaluation or clinical validation.*
+*Reports saved to `benchmarks/eval_report_90.json` and `benchmarks/EVAL_REPORT_90.md`. Note: 90-question balanced starter dataset (30 EN / 30 HI / 30 MR) over 8 `demo_unverified` docs; not a substitute for clinical validation or a 300-question official-corpus evaluation.*
 
 ## Remaining Gaps / Future Enhancements (Honest Status)
 
-- [ ] Commit & push `v1.5` True Hybrid RRF changes & `benchmarks/hybrid_rrf_report.json` to `origin/main`
+- [ ] Commit & push `v1.6` 90-question benchmark, report exporter, and stopword/semantic-gate fixes to `origin/main`
 - [ ] Ingest verified official MoHFW/NHM/WHO/ICMR documents (replace `demo_unverified` placeholders)
 - [ ] Add OCR (Tesseract) for scanned image-only PDFs
 - [ ] Integrate local multilingual embedding model (`intfloat/multilingual-e5-small`) + FAISS index for active semantic RRF

@@ -38,7 +38,23 @@ ollama pull qwen3.5:4b
 ollama pull bge-m3
 ```
 
-After pulling an embedding model, open **Settings & Status** in VEDA AI and click **Reindex Local Embeddings (Ollama)**.
+After pulling an embedding model, open **Settings & Status** in VEDA AI and click **Reindex Local Embeddings (Ollama)**. Newly uploaded documents are also auto-embedded when Ollama is running.
+
+## Batch-Ingesting Official Healthcare PDFs
+
+To ingest an entire folder of verified MoHFW / NHM / WHO / ICMR `.pdf`, `.txt`, or `.md` files (with SHA-256 deduplication and auto `bge-m3` embeddings):
+
+```powershell
+# Preview files first
+.\.venv\Scripts\python.exe scripts/ingest_folder.py --dir "C:\path\to\pdfs" --dry-run
+
+# Ingest & auto-embed (saved as pending_review until verified by a reviewer)
+.\.venv\Scripts\python.exe scripts/ingest_folder.py `
+    --dir "C:\path\to\pdfs" `
+    --source-org "MoHFW / NHM India" `
+    --category "Maternal healthcare" `
+    --review-status pending_review
+```
 
 ## Running Automated Tests
 

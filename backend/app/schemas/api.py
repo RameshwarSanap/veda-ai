@@ -143,6 +143,8 @@ class UploadResponse(BaseModel):
     chunk_count: int
     review_status: str
     message: str
+    embedded_chunks: int = 0
+    embedding_model: str | None = None
 
 
 class SettingsPayload(BaseModel):

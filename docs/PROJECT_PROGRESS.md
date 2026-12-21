@@ -7,9 +7,9 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-21
-- **Current Version:** `1.6.0-dev` (90-question EN/HI/MR benchmark suite + export + semantic relevance gate + HI/MR stopword fixes)
-- **Current Milestone:** **`90/90` passed (`0` failures)** on `hybrid_rrf` (`Recall@3=1.0`, `MRR=0.9808`, `Abstention=100%`, `Lang=100%`)
-- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`v1.6` changes ready to commit)
+- **Current Version:** `1.0.0-rc1` (Windows Release Candidate)
+- **Current Milestone:** Release candidate complete (`scripts/doctor.ps1`, polished `start_veda.ps1`, `.env.example`, `RELEASE_NOTES_v1.0-rc1.md`, `29/29` tests, `90/90` Hybrid RRF benchmark)
+- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`v1.7` + `v1.0.0-rc1` ready to commit & tag)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
@@ -67,8 +67,11 @@ Persistent source of truth for verified project status.
 - [x] Cross-lingual grounding fix in `backend/app/safety/grounding.py` (avoids false low-overlap warnings across Devanagari/Latin while still stripping invalid `[N]` refs)
 - [x] GitHub Actions CI workflow (`.github/workflows/ci.yml`) for Python `pytest` + Node `vite build`
 - [x] Full documentation (`docs/architecture/SYSTEM_ARCHITECTURE.md`, `docs/installation/SETUP_GUIDE.md`, `docs/user_guide/USER_GUIDE.md`, updated `README.md`)
-- [x] Automated tests: `pytest backend/tests -v` → **26 passed**
-- [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.58s`)**
+- [x] Auto `bge-m3` embedding hook on document upload (`backend/app/ingestion/pipeline.py`, `UploadResponse`, `KnowledgeView.jsx`) with graceful offline fallback
+- [x] Batch folder ingestion CLI (`scripts/ingest_folder.py`) supporting `--dir`, `--recursive`, `--dry-run`, `--no-embed`, `--review-status`, and SHA-256 deduplication
+- [x] Windows release candidate assets: `scripts/doctor.ps1`, polished `scripts/start_veda.ps1`, `.env.example`, and `docs/RELEASE_NOTES_v1.0-rc1.md`
+- [x] Automated tests: `pytest backend/tests -v` → **29 passed**
+- [x] Production frontend build: `npm --prefix frontend run build` → **verified**
 
 - [x] Pulled **`bge-m3`** (`1.2 GB`) locally via Ollama, indexed `11/11` SQLite chunks, calibrated cosine threshold `>= 0.45` (unsupported max `0.309` vs supported min `0.624`)
 - [x] Enabled **True Hybrid RRF** across `/api/chat`, `/api/chat/stream`, `/api/search`, and `/api/evaluation/run`
@@ -90,7 +93,7 @@ Persistent source of truth for verified project status.
 
 ## Remaining Gaps / Future Enhancements (Honest Status)
 
-- [ ] Commit & push `v1.6` 90-question benchmark, report exporter, and stopword/semantic-gate fixes to `origin/main`
+- [ ] Commit, push, and tag `v1.0.0-rc1` on `origin/main`
 - [ ] Ingest verified official MoHFW/NHM/WHO/ICMR documents (replace `demo_unverified` placeholders)
 - [ ] Add OCR (Tesseract) for scanned image-only PDFs
 - [ ] Integrate local multilingual embedding model (`intfloat/multilingual-e5-small`) + FAISS index for active semantic RRF

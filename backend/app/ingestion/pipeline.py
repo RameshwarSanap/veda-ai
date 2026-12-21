@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from app.database.db import (
     sha256_bytes,
     utc_now_iso,
 )
+from app.embeddings.service import detect_available_embed_model, embed_text_local
 from app.ingestion.ocr import is_tesseract_available, ocr_pdf_page_image
 from app.multilingual.language import detect_language, normalize_text
 
@@ -43,6 +45,8 @@ class IngestionResult:
     chunk_count: int
     review_status: str
     message: str
+    embedded_chunks: int = 0
+    embedding_model: str | None = None
 
 
 def _detect_heading(text: str, default_label: str) -> str:
@@ -147,6 +151,9 @@ def ingest_document_bytes(
     publication_date: str = "",
     review_status: str = "pending_review",
     source_url: str = "",
+    auto_embed: bool = False,
+    ollama_base_url: str = "http://127.0.0.1:11434",
+    preferred_embed_model: str = "bge-m3",
 ) -> IngestionResult:
     """Validate, deduplicate, save, extract, chunk, and FTS5-index a local document."""
     safe_name = _sanitize_filename(file_name)
@@ -189,6 +196,7 @@ def ingest_document_bytes(
     stored_path.write_bytes(raw_bytes)
 
     total_chunks = 0
+    inserted_chunks: list[tuple[str, str, str]] = []
     with get_connection(db_path) as conn:
         org_id = _get_or_create_org(conn, normalize_text(source_org) or "User Uploaded Local Document")
         cat_id = _get_or_create_category(conn, normalize_text(category) or "Community health awareness")
@@ -239,6 +247,7 @@ def ingest_document_bytes(
                     """,
                     (chunk_id, doc_id, resolved_title, category, page.section_heading, "", chunk),
                 )
+                inserted_chunks.append((chunk_id, page.section_heading, chunk))
                 total_chunks += 1
 
         conn.execute(
@@ -246,7 +255,40 @@ def ingest_document_bytes(
             ("document_ingested", f"doc_id={doc_id}, pages={len(pages)}, chunks={total_chunks}", now),
         )
 
+    embedded_count = 0
+    used_embed_model: str | None = None
+    if auto_embed and inserted_chunks:
+        used_embed_model = detect_available_embed_model(
+            ollama_base_url,
+            preferred=preferred_embed_model,
+            timeout=1.0,
+        )
+        if used_embed_model:
+            with get_connection(db_path) as conn:
+                for chunk_id, heading, chunk_body in inserted_chunks:
+                    combined = f"{resolved_title} — {heading}\n{chunk_body}"
+                    vec = embed_text_local(ollama_base_url, used_embed_model, combined)
+                    if vec:
+                        conn.execute(
+                            "UPDATE document_chunks SET embedding_json = ? WHERE chunk_id = ?",
+                            (json.dumps(vec), chunk_id),
+                        )
+                        embedded_count += 1
+            logger.info(
+                "Auto-embedded %d/%d chunks for doc_id=%s using %s.",
+                embedded_count,
+                total_chunks,
+                doc_id,
+                used_embed_model,
+            )
+
     logger.info("Ingested doc_id=%s (%d pages, %d chunks).", doc_id, len(pages), total_chunks)
+    msg = "Document ingested, chunked, and indexed into SQLite FTS5."
+    if embedded_count > 0 and used_embed_model:
+        msg += f" Auto-embedded {embedded_count}/{total_chunks} chunk(s) with '{used_embed_model}'."
+    elif auto_embed and not used_embed_model:
+        msg += " Local embedding model unavailable; FTS5 keyword index is ready."
+
     return IngestionResult(
         doc_id=doc_id,
         title=resolved_title,
@@ -256,5 +298,7 @@ def ingest_document_bytes(
         page_count=len(pages),
         chunk_count=total_chunks,
         review_status=review_status,
-        message="Document ingested, chunked, and indexed into SQLite FTS5.",
+        message=msg,
+        embedded_chunks=embedded_count,
+        embedding_model=used_embed_model,
     )

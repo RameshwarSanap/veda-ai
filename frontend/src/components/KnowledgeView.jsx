@@ -80,7 +80,7 @@ export default function KnowledgeView({
 
       const result = await api.uploadDocument(form);
       setUploadMsg(
-        `${result.message} (Doc ID: ${result.doc_id}, Pages: ${result.page_count}, Chunks: ${result.chunk_count})`
+        `${result.message} (Doc ID: ${result.doc_id}, Pages: ${result.page_count}, Chunks: ${result.chunk_count}, Embedded: ${result.embedded_chunks ?? 0})`
       );
       setFile(null);
       setTitle("");

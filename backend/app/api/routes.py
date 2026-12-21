@@ -387,6 +387,7 @@ async def upload_document(
             detail=f"File exceeds maximum allowed size ({settings.max_upload_bytes // (1024 * 1024)} MB).",
         )
 
+    persisted = get_settings_map(settings.db_path)
     try:
         result = ingest_document_bytes(
             db_path=settings.db_path,
@@ -399,6 +400,9 @@ async def upload_document(
             language=language,
             version=version,
             publication_date=publication_date,
+            auto_embed=True,
+            ollama_base_url=settings.ollama_base_url,
+            preferred_embed_model=persisted.get("embedding_model", settings.ollama_embed_model),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -415,6 +419,8 @@ async def upload_document(
         chunk_count=result.chunk_count,
         review_status=result.review_status,
         message=result.message,
+        embedded_chunks=result.embedded_chunks,
+        embedding_model=result.embedding_model,
     )
 
 

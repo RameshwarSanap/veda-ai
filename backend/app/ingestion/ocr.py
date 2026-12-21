@@ -8,14 +8,27 @@ import tempfile
 from pathlib import Path
 
 
+WINDOWS_DEFAULT_TESSERACT = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+
+
+def _find_tesseract_binary() -> str | None:
+    """Locate Tesseract binary on PATH or standard Windows install folder."""
+    on_path = shutil.which("tesseract")
+    if on_path:
+        return on_path
+    if WINDOWS_DEFAULT_TESSERACT.is_file():
+        return str(WINDOWS_DEFAULT_TESSERACT)
+    return None
+
+
 def is_tesseract_available() -> bool:
-    """Return True if the local Tesseract binary is installed and on PATH."""
-    return shutil.which("tesseract") is not None
+    """Return True if the local Tesseract binary is installed."""
+    return _find_tesseract_binary() is not None
 
 
 def ocr_pdf_page_image(png_bytes: bytes, languages: str = "eng+hin+mar") -> str:
     """Run local Tesseract OCR on a PNG page render; raises RuntimeError if unavailable."""
-    tesseract_bin = shutil.which("tesseract")
+    tesseract_bin = _find_tesseract_binary()
     if not tesseract_bin:
         raise RuntimeError(
             "Scanned PDF detected, but Tesseract OCR is not installed. "

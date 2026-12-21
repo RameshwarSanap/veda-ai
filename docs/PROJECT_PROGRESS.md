@@ -6,10 +6,10 @@ Persistent source of truth for verified project status.
 
 ## Snapshot
 
-- **Last Updated:** 2026-12-21
-- **Current Version:** `1.0.0-rc1` (Windows Release Candidate)
-- **Current Milestone:** Release candidate complete (`scripts/doctor.ps1`, polished `start_veda.ps1`, `.env.example`, `RELEASE_NOTES_v1.0-rc1.md`, `29/29` tests, `90/90` Hybrid RRF benchmark)
-- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`v1.7` + `v1.0.0-rc1` ready to commit & tag)
+- **Last Updated:** 2026-12-22
+- **Current Version:** `1.0.0-rc2` (Windows Complete: OCR verified + Official KB workflow + Demo-archive script)
+- **Current Milestone:** All core Windows subsystems operational & verified (`31/31` backend tests, `4/4` mobile-core tests, `90/90` Hybrid RRF benchmark, scanned-PDF OCR verified live with Tesseract `5.4.0`)
+- **Android Status:** Intentionally paused per user decision (`OpenJDK 17` located at `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`; Android Studio deferred until after official Windows KB ingestion)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
@@ -34,7 +34,9 @@ Persistent source of truth for verified project status.
 | SQLite / FTS5 | `3.45.3` (FTS5 verified `OK`) |
 | Node.js / npm | `v26.15.0` / `11.21.3` (React 18 + Vite 6 installed, `0` vulnerabilities) |
 | Ollama | `0.40.24` running (`qwen3.5:4b` 3.3 GB default LLM, `qwen3:4b` 2.5 GB, **`bge-m3` 1.2 GB** multilingual embeddings). `11/11` chunks indexed in SQLite. |
-| Java / Android SDK | **Not installed** (`winget v1.30.320` available; `java`, `javac`, `adb`, Android Studio, `ANDROID_HOME` verified absent on 2026-12-21) |
+| Java / Android SDK | OpenJDK 17 found at `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot` (`JAVA_HOME` not yet set); Android Studio/SDK/NDK deferred per user plan |
+| Automated Tests | `pytest backend/tests -v` → **`31 passed`** (`12.83s`) \| `npm --prefix mobile test` → **`4 passed`** |
+| Tesseract OCR | **`5.4.0.20240606`** installed at `C:\Program Files\Tesseract-OCR\tesseract.exe` (`eng`, `osd` traineddata; end-to-end scanned PDF OCR verified live!) |
 
 ---
 
@@ -70,8 +72,9 @@ Persistent source of truth for verified project status.
 - [x] Auto `bge-m3` embedding hook on document upload (`backend/app/ingestion/pipeline.py`, `UploadResponse`, `KnowledgeView.jsx`) with graceful offline fallback
 - [x] Batch folder ingestion CLI (`scripts/ingest_folder.py`) supporting `--dir`, `--recursive`, `--dry-run`, `--no-embed`, `--review-status`, and SHA-256 deduplication
 - [x] Windows release candidate assets: `scripts/doctor.ps1`, polished `scripts/start_veda.ps1`, `.env.example`, and `docs/RELEASE_NOTES_v1.0-rc1.md`
-- [x] Standalone Android core foundation: `docs/architecture/ANDROID_ARCHITECTURE.md`, `mobile/README.md`, `deviceProfile.js`, `safety.js`, `knowledgeLoader.js` (`.vedapkg.json` compatible), and `mobile/tests/core.test.js` (`4/4` passing via `node --test`, added to GitHub Actions CI)
-- [x] Automated tests: `pytest backend/tests -v` → **29 passed** | `npm --prefix mobile test` → **4 passed**
+- [x] Official healthcare KB guide (`docs/KNOWLEDGE_BASE_SOURCES.md`), safe demo-archive CLI (`scripts/archive_demo_docs.py`), and `.gitignore` rule for `knowledge_base/raw_pdfs/*`
+- [x] Installed **Tesseract OCR `5.4.0`** via `winget`, added Windows default-path auto-detection in `backend/app/ingestion/ocr.py` & `scripts/doctor.ps1`, verified live end-to-end scanned image-only PDF extraction (`TESS_OK: True`)
+- [x] Automated tests: `pytest backend/tests -v` → **31 passed** (`12.83s`) | `npm --prefix mobile test` → **4 passed**
 - [x] Production frontend build: `npm --prefix frontend run build` → **verified**
 
 - [x] Pulled **`bge-m3`** (`1.2 GB`) locally via Ollama, indexed `11/11` SQLite chunks, calibrated cosine threshold `>= 0.45` (unsupported max `0.309` vs supported min `0.624`)

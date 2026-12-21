@@ -7,9 +7,9 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-21
-- **Current Version:** `1.3.0-dev` (Traceable agentic workflow + SSE live streaming + OCR hook + Cross-lingual Marathi RAG verified)
-- **Current Milestone:** `25/25` tests, `vite build`, live English & Marathi `qwen3.5:4b` RAG verified offline
-- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `8365660`; `v1.1–v1.3` changes ready to commit)
+- **Current Version:** `1.4.0-dev` (CI + Architecture/Setup/User Docs + Cross-lingual Grounding Fix)
+- **Current Milestone:** `26/26` tests, CI workflow ready, docs complete, live EN & MR `qwen3.5:4b` RAG verified offline
+- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `8365660`; `v1.1–v1.4` changes ready to commit)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
@@ -64,7 +64,10 @@ Persistent source of truth for verified project status.
 - [x] Live Server-Sent Events token streaming (`POST /api/chat/stream`) wired into `ChatView.jsx` with instant safe extractive fallback
 - [x] Scanned-PDF Tesseract OCR hook (`backend/app/ingestion/ocr.py`) + `tesseract_ok` health flag (reports `False` until Tesseract is installed on Windows)
 - [x] Cross-lingual **Marathi (`मराठी`)** RAG verified live on `qwen3.5:4b` (`20.8s`, fluent accurate Marathi answer grounded on English `DEMO-IMM-004` p.1 with `[1]`)
-- [x] Automated tests: `pytest backend/tests -v` → **25 passed** (`11.08s`)
+- [x] Cross-lingual grounding fix in `backend/app/safety/grounding.py` (avoids false low-overlap warnings across Devanagari/Latin while still stripping invalid `[N]` refs)
+- [x] GitHub Actions CI workflow (`.github/workflows/ci.yml`) for Python `pytest` + Node `vite build`
+- [x] Full documentation (`docs/architecture/SYSTEM_ARCHITECTURE.md`, `docs/installation/SETUP_GUIDE.md`, `docs/user_guide/USER_GUIDE.md`, updated `README.md`)
+- [x] Automated tests: `pytest backend/tests -v` → **26 passed**
 - [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.58s`)**
 
 ## Measured Starter Benchmark (24-case `demo_unverified` dataset, `top_k=3`)
@@ -83,8 +86,7 @@ Persistent source of truth for verified project status.
 
 ## Remaining Gaps / Future Enhancements (Honest Status)
 
-- [ ] Commit & push `v1.1–v1.3` changes to `origin/main`
-- [ ] Replace lexical overlap grounding score with cross-lingual semantic/NLI grounding for HI/MR answers against EN source documents (observed `0.194` lexical overlap on an accurate Marathi answer grounded on English text)
+- [ ] Commit & push `v1.1–v1.4` changes to `origin/main` (triggers first GitHub Actions CI run)
 - [ ] Pull local multilingual embedding model (`ollama pull bge-m3` or `nomic-embed-text`) and click **Reindex Local Embeddings** in Settings to activate full semantic RRF
 - [ ] Ingest verified official MoHFW/NHM/WHO/ICMR documents (replace `demo_unverified` placeholders)
 - [ ] Add OCR (Tesseract) for scanned image-only PDFs

@@ -55,6 +55,31 @@ def test_grounding_removes_invalid_inline_citations() -> None:
     assert report.groundedness_score >= 0.7
 
 
+def test_cross_lingual_grounding_skips_false_warning_but_checks_refs() -> None:
+    chunk = RetrievedChunk(
+        chunk_id="C1",
+        doc_id="DOC-1",
+        title="Immunization",
+        source_org="Test",
+        category="Immunization",
+        language="en",
+        version="1.0",
+        page_number=1,
+        section_heading="MCP",
+        review_status="approved",
+        content="The MCP card tracks routine immunization dates.",
+        score=1.0,
+    )
+    report = evaluate_answer_grounding(
+        "लसीकरण कार्ड नियमित लसीकरणाच्या तारखा तपासण्यासाठी वापरले जाते [1] [7].",
+        [chunk],
+    )
+    assert report.cross_lingual is True
+    assert report.groundedness_score is None
+    assert report.invalid_inline_refs == [7]
+    assert "[7]" not in report.cleaned_text
+
+
 def test_knowledge_package_export_import_and_tamper_rejection(tmp_path: Path) -> None:
     with _make_client(tmp_path / "src.db", tmp_path / "d1", tmp_path / "no1") as src:
         export = src.get("/api/packages/export", params={"name": "test-pkg", "version": "1.2.0"})

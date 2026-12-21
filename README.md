@@ -13,14 +13,14 @@ An offline-first, multilingual (English, Hindi, Marathi) Retrieval-Augmented Gen
 - **Normalized SQLite + SQLite FTS5 Database (`backend/app/database/db.py`)** with WAL mode, foreign keys, audit log, settings persistence, and 8 multi-page `demo_unverified` seed documents
 - **Document Ingestion Pipeline (`backend/app/ingestion/pipeline.py`)**: upload `.pdf` (PyMuPDF), `.txt`, or `.md` with SHA-256 checksum deduplication, Unicode NFC normalization, page-aware chunking, and automatic FTS5 indexing
 - **Hybrid-Ready Retrieval Engine (`backend/app/retrieval/engine.py`)**: SQLite FTS5 BM25 + Unicode overlap fallback (Devanagari-safe) + cosine vector search hook + Reciprocal Rank Fusion (`RRF`)
-- **Local-Only Ollama Integration (`backend/app/inference/ollama_client.py`)**: strict localhost-only guard, grounded prompt builder (treats evidence as untrusted data), and automatic **Extractive Evidence Mode** fallback when Ollama isn't running or a model isn't pulled yet
-- **Deterministic Healthcare Safety (`backend/app/safety/validator.py`)**: EN/HI/MR emergency referral gate (`108` / PHC/CHC), prompt-injection block, prescription/dosage scope warning, citation existence verification, and safe abstention
-- **React + Vite Web Frontend (`frontend/`)**:
-  - **Chat Assistant** (Auto / EN / HI / MR, category filter, clickable page-level citations, safety/abstention banners)
-  - **Search & Browse** (SQLite FTS5 search with scores)
-  - **Knowledge Base & Document Viewer** (page highlighting + live PDF/TXT/MD upload form)
-  - **Settings & System Status** (SQLite/FTS5/Ollama live diagnostics)
-- **Automated Test Suite (`backend/tests/`)**: `15/15` passing (`pytest` + `unittest`)
+- **Local-Only Ollama Integration (`backend/app/inference/ollama_client.py`)**: verified default model **`qwen3.5:4b`** (`think=False`, SSE live streaming), strict localhost-only guard, grounded prompt builder, and automatic **Extractive Evidence Mode** fallback
+- **Bounded Agentic Workflow (`backend/app/agents/workflow.py`)**: deterministic state graph (`MAX_RETRIEVAL_ATTEMPTS=2`) with expandable trace UI
+- **Grounding & Safety (`backend/app/safety/`)**: EN/HI/MR emergency referral gate (`108`), prompt-injection block, prescription scope warning, invalid `[N]` citation sanitizer, cross-lingual aware grounding check, and safe abstention
+- **Versioned Offline Packages (`backend/app/packages/manager.py`)**: `.vedapkg.json` export/import with SHA-256 tamper protection + document review & archive workflow
+- **Evaluation Benchmark (`benchmarks/eval_dataset.json`, `backend/app/evaluation/runner.py`)**: live Recall@K, MRR, language accuracy, safety catch, and abstention metrics
+- **GitHub Actions CI (`.github/workflows/ci.yml`)**: automated Python `pytest` + Node `vite build` checks
+- **React + Vite Web Frontend (`frontend/`)**: Chat (live SSE streaming + trace), Search & Browse, Knowledge Base (upload/review/archive/export/import + page viewer), Evaluation, and Settings & Status
+- **Automated Test Suite (`backend/tests/`)**: `26/26` passing (`pytest` + `unittest`)
 - **Legacy V0.1 CLI (`backend/app/cli.py`)**: zero-dependency offline terminal prototype
 
 ## Quick Start (Windows PowerShell)
@@ -63,5 +63,8 @@ npm --prefix frontend run build
 
 ## Docs
 
+- [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md)
+- [Setup & Installation Guide](docs/installation/SETUP_GUIDE.md)
+- [User Guide](docs/user_guide/USER_GUIDE.md)
 - [Project Progress Tracker](docs/PROJECT_PROGRESS.md)
 - [Architecture Decision Records](docs/architecture/DECISIONS.md)

@@ -8,9 +8,12 @@ export default function SettingsView({ health, onRefreshHealth, onSettingsSaved 
     top_k: 4,
     use_local_llm: true,
     ollama_model: "qwen3:4b",
+    embedding_model: "",
     approved_only: false,
   });
   const [saving, setSaving] = useState(false);
+  const [reindexing, setReindexing] = useState(false);
+  const [reindexMsg, setReindexMsg] = useState("");
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
@@ -35,6 +38,21 @@ export default function SettingsView({ health, onRefreshHealth, onSettingsSaved 
       setError(err.message || "Failed to save settings.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleReindex() {
+    setReindexing(true);
+    setReindexMsg("");
+    setError("");
+    try {
+      const res = await api.reindexEmbeddings();
+      setReindexMsg(res.message);
+      onRefreshHealth?.();
+    } catch (err) {
+      setError(err.message || "Embedding reindex failed.");
+    } finally {
+      setReindexing(false);
     }
   }
 
@@ -67,7 +85,19 @@ export default function SettingsView({ health, onRefreshHealth, onSettingsSaved 
               </span>
             </div>
             <div>
-              <strong>Indexed Knowledge:</strong> {health.document_count} document(s), {health.chunk_count} searchable chunk(s)
+              <strong>Indexed Knowledge:</strong> {health.document_count} document(s), {health.chunk_count} searchable chunk(s),{" "}
+              {health.embedded_chunk_count ?? 0} semantic embedding(s)
+            </div>
+            <div className="controls-row">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={reindexing}
+                onClick={handleReindex}
+              >
+                {reindexing ? "Indexing Vectors..." : "Reindex Local Embeddings (Ollama)"}
+              </button>
+              {reindexMsg && <span style={{ fontSize: 12.5, color: "#0f766e" }}>{reindexMsg}</span>}
             </div>
             <div>
               <strong>Local Ollama LLM:</strong>{" "}
@@ -134,6 +164,15 @@ export default function SettingsView({ health, onRefreshHealth, onSettingsSaved 
                 type="text"
                 value={form.ollama_model}
                 onChange={(e) => setForm({ ...form, ollama_model: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
+              <label>Embedding Model (optional, e.g. bge-m3)</label>
+              <input
+                type="text"
+                placeholder="Auto-detect"
+                value={form.embedding_model || ""}
+                onChange={(e) => setForm({ ...form, embedding_model: e.target.value })}
               />
             </div>
           </div>

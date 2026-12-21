@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from urllib.parse import urlparse
 
 import httpx
@@ -14,6 +15,7 @@ from app.schemas.api import OllamaStatus
 logger = get_logger(__name__)
 
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", flags=re.DOTALL | re.IGNORECASE)
 
 
 def _ensure_local_url(base_url: str) -> str:
@@ -25,6 +27,11 @@ def _ensure_local_url(base_url: str) -> str:
             f"Refusing non-local Ollama URL '{base_url}'. VEDA AI enforces local-only inference."
         )
     return base_url.rstrip("/")
+
+
+def _strip_think_tags(text: str) -> str:
+    """Remove any internal reasoning <think>...</think> blocks before showing to users."""
+    return THINK_BLOCK_RE.sub("", text).strip()
 
 
 def check_ollama_status(base_url: str, configured_model: str, timeout: float = 2.0) -> OllamaStatus:
@@ -96,31 +103,41 @@ def generate_with_ollama(
     base_url: str,
     model: str,
     prompt: str,
-    timeout: float = 45.0,
+    timeout: float = 60.0,
 ) -> str | None:
-    """Call local Ollama /api/generate; return None on any unavailability/error."""
+    """Call local Ollama /api/chat so thinking traces stay separated from final answer content."""
     try:
         safe_url = _ensure_local_url(base_url)
     except ValueError:
         return None
 
+    payload: dict[str, object] = {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are VEDA AI, a strictly grounded offline healthcare reference assistant. "
+                    "Only answer from the supplied evidence with inline [1]/[2] citations."
+                ),
+            },
+            {"role": "user", "content": prompt},
+        ],
+        "stream": False,
+        "options": {
+            "temperature": 0.1,
+            "num_ctx": 4096,
+            "num_predict": 768,
+        },
+    }
+
     try:
         with httpx.Client(timeout=timeout) as client:
-            resp = client.post(
-                f"{safe_url}/api/generate",
-                json={
-                    "model": model,
-                    "prompt": prompt,
-                    "stream": False,
-                    "options": {
-                        "temperature": 0.1,
-                        "num_ctx": 4096,
-                    },
-                },
-            )
+            resp = client.post(f"{safe_url}/api/chat", json=payload)
             resp.raise_for_status()
             data = resp.json()
-            text = str(data.get("response", "")).strip()
+            raw_content = str(data.get("message", {}).get("content", ""))
+            text = _strip_think_tags(raw_content)
             return text or None
     except Exception as exc:
         logger.warning("Local Ollama generation unavailable (%s); using extractive fallback.", type(exc).__name__)

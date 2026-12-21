@@ -45,4 +45,16 @@ export const api = {
       method: "POST",
       body: formData,
     }),
+  reviewDocument: (docId, payload) =>
+    request(`/documents/${encodeURIComponent(docId)}/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  reindexEmbeddings: () =>
+    request("/embeddings/reindex", {
+      method: "POST",
+    }),
+  runEvaluation: (topK = 3) =>
+    request(`/evaluation/run?top_k=${encodeURIComponent(String(topK))}`),
 };

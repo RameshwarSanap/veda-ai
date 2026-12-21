@@ -10,7 +10,10 @@ from app.database.db import (
     get_connection,
     get_settings_map,
     update_settings_map,
+    utc_now_iso,
 )
+from app.embeddings.service import reindex_all_chunks
+from app.evaluation.runner import run_evaluation
 from app.inference.ollama_client import check_ollama_status
 from app.ingestion.pipeline import ingest_document_bytes
 from app.multilingual.language import detect_language
@@ -22,8 +25,12 @@ from app.schemas.api import (
     ChatResponse,
     DocumentDetail,
     DocumentSummary,
+    EvalSummary,
     HealthResponse,
     PageDetail,
+    ReindexResponse,
+    ReviewRequest,
+    ReviewResponse,
     SearchResponse,
     SearchResultItem,
     SettingsPayload,
@@ -44,10 +51,16 @@ def health(request: Request) -> HealthResponse:
     database_ok = False
     doc_count = 0
     chunk_count = 0
+    embedded_count = 0
     try:
         with get_connection(settings.db_path) as conn:
             doc_count = int(conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
             chunk_count = int(conn.execute("SELECT COUNT(*) FROM document_chunks").fetchone()[0])
+            embedded_count = int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM document_chunks WHERE embedding_json IS NOT NULL"
+                ).fetchone()[0]
+            )
             database_ok = True
     except Exception:
         database_ok = False
@@ -66,6 +79,7 @@ def health(request: Request) -> HealthResponse:
         fts5_ok=check_fts5_health(settings.db_path),
         document_count=doc_count,
         chunk_count=chunk_count,
+        embedded_chunk_count=embedded_count,
         ollama=ollama,
         privacy_note="Local-only processing on localhost. No patient-identifiable data or cloud API calls.",
     )
@@ -82,6 +96,7 @@ def chat(payload: ChatRequest, request: Request) -> ChatResponse:
         settings=settings,
         retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
         ollama_model=persisted.get("ollama_model", settings.ollama_model),
+        embedding_model=persisted.get("embedding_model", settings.ollama_embed_model),
     )
 
 
@@ -348,6 +363,7 @@ def read_settings(request: Request) -> SettingsPayload:
         top_k=int(raw.get("top_k", str(settings.default_top_k))),
         use_local_llm=raw.get("use_local_llm", "true").lower() == "true",
         ollama_model=raw.get("ollama_model", settings.ollama_model),
+        embedding_model=raw.get("embedding_model", settings.ollama_embed_model),
         approved_only=raw.get("approved_only", "false").lower() == "true",
     )
 
@@ -363,6 +379,7 @@ def save_settings(payload: SettingsPayload, request: Request) -> SettingsPayload
             "top_k": str(payload.top_k),
             "use_local_llm": "true" if payload.use_local_llm else "false",
             "ollama_model": payload.ollama_model,
+            "embedding_model": payload.embedding_model,
             "approved_only": "true" if payload.approved_only else "false",
         },
     )
@@ -372,5 +389,77 @@ def save_settings(payload: SettingsPayload, request: Request) -> SettingsPayload
         top_k=int(raw["top_k"]),
         use_local_llm=raw["use_local_llm"].lower() == "true",
         ollama_model=raw["ollama_model"],
+        embedding_model=raw.get("embedding_model", ""),
         approved_only=raw["approved_only"].lower() == "true",
     )
+
+
+@router.post("/documents/{doc_id}/review", response_model=ReviewResponse)
+def review_document(doc_id: str, payload: ReviewRequest, request: Request) -> ReviewResponse:
+    settings = _settings(request)
+    now = utc_now_iso()
+    with get_connection(settings.db_path) as conn:
+        ver = conn.execute(
+            "SELECT id FROM document_versions WHERE doc_id = ? AND is_current = 1",
+            (doc_id,),
+        ).fetchone()
+        if not ver:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+        version_id = int(ver["id"])
+        conn.execute(
+            "UPDATE document_versions SET review_status = ? WHERE id = ?",
+            (payload.status, version_id),
+        )
+        conn.execute(
+            """
+            INSERT INTO document_reviews (version_id, reviewer, status, notes, reviewed_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (version_id, payload.reviewer.strip(), payload.status, payload.notes.strip(), now),
+        )
+        conn.execute(
+            "INSERT INTO audit_records (event_type, detail, created_at) VALUES (?, ?, ?)",
+            ("document_reviewed", f"doc_id={doc_id}, status={payload.status}, reviewer={payload.reviewer.strip()}", now),
+        )
+    return ReviewResponse(
+        doc_id=doc_id,
+        review_status=payload.status,
+        reviewer=payload.reviewer.strip(),
+        reviewed_at=now,
+    )
+
+
+@router.post("/embeddings/reindex", response_model=ReindexResponse)
+def reindex_embeddings(request: Request) -> ReindexResponse:
+    settings = _settings(request)
+    persisted = get_settings_map(settings.db_path)
+    result = reindex_all_chunks(
+        db_path=settings.db_path,
+        base_url=settings.ollama_base_url,
+        preferred_model=persisted.get("embedding_model", settings.ollama_embed_model),
+    )
+    return ReindexResponse(
+        model=result.model,
+        indexed=result.indexed,
+        total_chunks=result.total_chunks,
+        skipped=result.skipped,
+        ok=result.ok,
+        message=result.message,
+    )
+
+
+@router.get("/evaluation/run", response_model=EvalSummary)
+def run_benchmark(
+    request: Request,
+    top_k: int = Query(default=3, ge=1, le=10),
+) -> EvalSummary:
+    settings = _settings(request)
+    persisted = get_settings_map(settings.db_path)
+    try:
+        return run_evaluation(
+            db_path=settings.db_path,
+            retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
+            top_k=top_k,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

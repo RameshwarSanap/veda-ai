@@ -20,6 +20,9 @@ export default function KnowledgeView({
   const [sourceOrg, setSourceOrg] = useState("");
   const [category, setCategory] = useState("Community health awareness");
   const [version, setVersion] = useState("1.0");
+  const [reviewer, setReviewer] = useState("");
+  const [reviewStatus, setReviewStatus] = useState("approved");
+  const [reviewMsg, setReviewMsg] = useState("");
 
   async function loadDocuments() {
     setLoading(true);
@@ -88,6 +91,27 @@ export default function KnowledgeView({
       setError(err.message || "Document upload failed.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleReview(e) {
+    e.preventDefault();
+    if (!activeDoc || !reviewer.trim()) return;
+    setError("");
+    setReviewMsg("");
+    try {
+      const res = await api.reviewDocument(activeDoc.doc_id, {
+        reviewer: reviewer.trim(),
+        status: reviewStatus,
+        notes: "Updated from Knowledge Base viewer.",
+      });
+      setReviewMsg(`Review saved: ${res.doc_id} marked '${res.review_status}' by ${res.reviewer}.`);
+      setReviewer("");
+      await loadDocuments();
+      await openDocument(activeDoc.doc_id, highlightPage);
+      onDocumentsChanged?.();
+    } catch (err) {
+      setError(err.message || "Could not update review status.");
     }
   }
 
@@ -209,6 +233,30 @@ export default function KnowledgeView({
                   Org: {activeDoc.source_org} | Category: {activeDoc.category} | SHA-256:{" "}
                   <code>{activeDoc.checksum.slice(0, 16)}…</code>
                 </div>
+                <form className="controls-row" style={{ marginTop: 10 }} onSubmit={handleReview}>
+                  <input
+                    type="text"
+                    placeholder="Reviewer name"
+                    value={reviewer}
+                    onChange={(e) => setReviewer(e.target.value)}
+                    style={{ maxWidth: 180, padding: "6px 10px", fontSize: 12.5 }}
+                    required
+                  />
+                  <select
+                    value={reviewStatus}
+                    onChange={(e) => setReviewStatus(e.target.value)}
+                    style={{ padding: "6px 10px", fontSize: 12.5 }}
+                  >
+                    <option value="approved">approved</option>
+                    <option value="pending_review">pending_review</option>
+                    <option value="rejected">rejected</option>
+                    <option value="demo_unverified">demo_unverified</option>
+                  </select>
+                  <button type="submit" className="btn btn-secondary btn-sm">
+                    Save Review Status
+                  </button>
+                </form>
+                {reviewMsg && <div className="success-banner" style={{ marginTop: 8 }}>{reviewMsg}</div>}
               </div>
 
               {activeDoc.pages.map((page) => (

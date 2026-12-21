@@ -6,6 +6,8 @@ import time
 from pathlib import Path
 
 from app.core.config import Settings
+from app.database.db import get_connection
+from app.embeddings.service import detect_available_embed_model, embed_text_local
 from app.inference.ollama_client import (
     build_grounded_prompt,
     check_ollama_status,
@@ -62,6 +64,7 @@ def run_rag_query(
     db_path: Path | None = None,
     retrieval_mode: str = "hybrid",
     ollama_model: str | None = None,
+    embedding_model: str = "",
 ) -> ChatResponse:
     """Execute the controlled offline RAG pipeline."""
     start = time.perf_counter()
@@ -93,6 +96,28 @@ def run_rag_query(
         )
 
     # Step 2: Hybrid / FTS5 retrieval from local SQLite knowledge base
+    query_embedding: list[float] | None = None
+    if retrieval_mode == "hybrid":
+        with get_connection(active_db) as conn:
+            has_embeddings = int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM document_chunks WHERE embedding_json IS NOT NULL"
+                ).fetchone()[0]
+            ) > 0
+        if has_embeddings:
+            embed_tag = detect_available_embed_model(
+                settings.ollama_base_url,
+                preferred=embedding_model,
+                timeout=0.8,
+            )
+            if embed_tag:
+                query_embedding = embed_text_local(
+                    settings.ollama_base_url,
+                    embed_tag,
+                    request.query,
+                    timeout=10.0,
+                )
+
     chunks, executed_mode = retrieve_chunks(
         db_path=active_db,
         query=request.query,
@@ -100,6 +125,7 @@ def run_rag_query(
         top_k=request.top_k,
         mode=retrieval_mode,
         approved_only=request.approved_only,
+        query_embedding=query_embedding,
     )
 
     # Step 3: Evidence sufficiency gate — abstain cleanly if no matching evidence exists

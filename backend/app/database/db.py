@@ -151,6 +151,7 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "top_k": "4",
     "use_local_llm": "true",
     "ollama_model": "qwen3:4b",
+    "embedding_model": "",
     "approved_only": "false",
 }
 

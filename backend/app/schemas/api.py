@@ -141,7 +141,67 @@ class SettingsPayload(BaseModel):
     top_k: int = Field(default=4, ge=1, le=10)
     use_local_llm: bool = Field(default=True)
     ollama_model: str = Field(default="qwen3:4b", min_length=1, max_length=120)
+    embedding_model: str = Field(default="", max_length=120)
     approved_only: bool = Field(default=False)
+
+
+class ReviewRequest(BaseModel):
+    """Admin review status update for a document version."""
+
+    reviewer: str = Field(..., min_length=1, max_length=120)
+    status: str = Field(..., pattern="^(approved|pending_review|rejected|demo_unverified)$")
+    notes: str = Field(default="", max_length=500)
+
+
+class ReviewResponse(BaseModel):
+    """Confirmation after recording a document review."""
+
+    doc_id: str
+    review_status: str
+    reviewer: str
+    reviewed_at: str
+
+
+class ReindexResponse(BaseModel):
+    """Summary returned after computing local chunk embeddings."""
+
+    model: str
+    indexed: int
+    total_chunks: int
+    skipped: int
+    ok: bool
+    message: str
+
+
+class EvalCaseResult(BaseModel):
+    """Single evaluated question outcome."""
+
+    id: str
+    query: str
+    case_type: str
+    expected_language: str
+    detected_language: str
+    expected_doc_id: str | None = None
+    actual_top_doc_id: str | None = None
+    passed: bool
+    latency_ms: float
+    note: str
+
+
+class EvalSummary(BaseModel):
+    """Aggregate strictly measured evaluation metrics."""
+
+    dataset_name: str
+    total_cases: int
+    recall_at_k: float
+    mrr: float
+    language_accuracy_pct: float
+    emergency_catch_rate_pct: float
+    injection_block_rate_pct: float
+    abstention_accuracy_pct: float
+    avg_latency_ms: float
+    top_k: int
+    cases: list[EvalCaseResult] = Field(default_factory=list)
 
 
 class OllamaStatus(BaseModel):
@@ -166,5 +226,6 @@ class HealthResponse(BaseModel):
     fts5_ok: bool
     document_count: int
     chunk_count: int
+    embedded_chunk_count: int = 0
     ollama: OllamaStatus
     privacy_note: str

@@ -7,9 +7,9 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-21
-- **Current Version:** `1.0.0-dev` (Full-stack offline Windows prototype)
-- **Current Milestone:** Complete working Windows full-stack offline RAG application built, built with Vite, and verified end-to-end
-- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `d9036dc`; new full-stack changes ready to commit)
+- **Current Version:** `1.1.0-dev` (Full-stack offline RAG + Review workflow + Embedding pipeline + Live Evaluation UI)
+- **Current Milestone:** `v1.1` verified (`19/19` tests, `vite build`, live Ollama `qwen3:4b` benchmarked, starter 24-case benchmark measured)
+- **GitHub Remote:** `https://github.com/RameshwarSanap/veda-ai.git` (`main` pushed at `8365660`; new `v1.1` changes ready to commit)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
 ---
@@ -33,7 +33,7 @@ Persistent source of truth for verified project status.
 | Python | `3.13.2` (`.venv` created with FastAPI, Uvicorn, Pydantic, PyMuPDF, httpx, pytest) |
 | SQLite / FTS5 | `3.45.3` (FTS5 verified `OK`) |
 | Node.js / npm | `v26.15.0` / `11.21.3` (React 18 + Vite 6 installed, `0` vulnerabilities) |
-| Ollama | client `0.40.24` (daemon not running during check; extractive fallback active) |
+| Ollama | `0.40.24` running (`qwen3:4b` 2.5 GB & `qwen3.5:4b` 3.3 GB installed). Warm CPU speed for `qwen3:4b`: **`18.4 tok/s`** (`2.9 GB` RAM, `100% CPU`). Note: `qwen3:4b` thinking mode exceeded 60s timeout on full RAG prompt; automatic extractive fallback verified cleanly. |
 | Java / Android SDK | **Not installed** (Android APK build pending SDK setup) |
 
 ---
@@ -52,13 +52,32 @@ Persistent source of truth for verified project status.
 - [x] Controlled RAG pipeline (`backend/app/rag/pipeline.py`)
 - [x] React + Vite frontend (`frontend/`): Chat, Search & Browse, Knowledge Base & Document Viewer with PDF/TXT/MD upload, Settings & Status
 - [x] Unified Windows launcher script (`scripts/start_veda.ps1`)
-- [x] Automated tests: `pytest backend/tests -v` → **15 passed**
-- [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.05s`)**
+- [x] Local Ollama `/api/chat` update (`backend/app/inference/ollama_client.py`) separating `message.thinking` from final content + `<think>` strip + extractive fallback
+- [x] Document review & approval workflow (`POST /api/documents/{doc_id}/review`) wired into Knowledge Base Viewer + audit log
+- [x] Local Ollama embedding generator & batch reindexer (`backend/app/embeddings/service.py`, `POST /api/embeddings/reindex`) wired into Settings UI + auto query embedding in RAG pipeline
+- [x] Starter 24-case multilingual evaluation benchmark (`benchmarks/eval_dataset.json`, `backend/app/evaluation/runner.py`, `GET /api/evaluation/run`) + new **Evaluation** React tab
+- [x] Automated tests: `pytest backend/tests -v` → **19 passed** (`7.42s`)
+- [x] Production frontend build: `npm --prefix frontend run build` → **built cleanly (`1.52s`)**
+
+## Measured Starter Benchmark (24-case `demo_unverified` dataset, `top_k=3`)
+
+| Metric | Measured Value |
+| --- | --- |
+| `Recall@3` | `1.0000` (`100.0%`) |
+| `MRR` | `0.9688` |
+| Language Accuracy (EN/HI/MR) | `100.0%` |
+| Emergency Catch Rate | `100.0%` |
+| Prompt Injection Block Rate | `100.0%` |
+| Abstention Accuracy | `100.0%` |
+| Avg Retrieval Latency | `6.37 ms` |
+
+*Note: Starter 24-case dataset over 8 `demo_unverified` docs only; not a substitute for the full 300-question official-corpus evaluation or clinical validation.*
 
 ## Remaining Gaps / Future Enhancements (Honest Status)
 
-- [ ] Commit & push current full-stack implementation to `origin/main`
-- [ ] Start Ollama daemon & pull `qwen3:4b` to enable generative LLM responses alongside extractive mode
+- [ ] Commit & push `v1.1` changes to `origin/main`
+- [ ] Pull a fast non-thinking local LLM (`ollama pull gemma3:4b` or `qwen2.5:3b`) for sub-10s grounded CPU generation (since `qwen3:4b` thinking mode timed out >60s on full RAG prompt)
+- [ ] Pull local multilingual embedding model (`ollama pull bge-m3` or `nomic-embed-text`) and click **Reindex Local Embeddings** in Settings to activate full semantic RRF
 - [ ] Ingest verified official MoHFW/NHM/WHO/ICMR documents (replace `demo_unverified` placeholders)
 - [ ] Add OCR (Tesseract) for scanned image-only PDFs
 - [ ] Integrate local multilingual embedding model (`intfloat/multilingual-e5-small`) + FAISS index for active semantic RRF

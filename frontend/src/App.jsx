@@ -3,6 +3,7 @@ import { api } from "./services/api.js";
 import ChatView from "./components/ChatView.jsx";
 import SearchView from "./components/SearchView.jsx";
 import KnowledgeView from "./components/KnowledgeView.jsx";
+import EvalView from "./components/EvalView.jsx";
 import SettingsView from "./components/SettingsView.jsx";
 
 export default function App() {
@@ -76,6 +77,13 @@ export default function App() {
           </button>
           <button
             type="button"
+            className={`nav-btn ${tab === "eval" ? "active" : ""}`}
+            onClick={() => setTab("eval")}
+          >
+            Evaluation
+          </button>
+          <button
+            type="button"
             className={`nav-btn ${tab === "settings" ? "active" : ""}`}
             onClick={() => setTab("settings")}
           >
@@ -137,6 +145,7 @@ export default function App() {
               }}
             />
           )}
+          {tab === "eval" && <EvalView />}
           {tab === "settings" && (
             <SettingsView
               health={health}

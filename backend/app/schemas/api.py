@@ -113,6 +113,7 @@ class DocumentSummary(BaseModel):
     page_count: int
     chunk_count: int
     file_name: str | None = None
+    source_url: str = ""
     created_at: str
 
 
@@ -174,6 +175,19 @@ class ReviewResponse(BaseModel):
     review_status: str
     reviewer: str
     reviewed_at: str
+
+
+class DocumentVersionItem(BaseModel):
+    """Historical version entry for a registered healthcare document."""
+
+    id: int
+    version: str
+    publication_date: str
+    checksum: str
+    file_name: str | None = None
+    review_status: str
+    is_current: bool
+    created_at: str
 
 
 class ReviewHistoryItem(BaseModel):

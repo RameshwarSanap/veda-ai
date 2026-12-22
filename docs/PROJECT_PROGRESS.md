@@ -7,8 +7,8 @@ Persistent source of truth for verified project status.
 ## Snapshot
 
 - **Last Updated:** 2026-12-22
-- **Current Version:** `2.1.0-windows` (Role-Separated UI: Healthcare Worker vs Administrator/Reviewer + Voice Input + System Audit Logs)
-- **Current Milestone:** Clean two-role UX complete (`34/34` backend tests, `4/4` mobile-core tests, `vite build` `1.08s`)
+- **Current Version:** `2.2.0-windows` (Upgraded Admin Knowledge Base + PDF Viewer + Upload Preview/Progress + Version History + Source URLs)
+- **Current Milestone:** All 10 requested Knowledge Base improvements built & verified (`35/35` backend tests, `4/4` mobile-core tests, `vite build` `1.19s`)
 - **Android Status:** Intentionally paused per user decision (`OpenJDK 17` located at `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`; Android Studio deferred until user starts the Android chapter)
 - **Medical Validation:** Pending (`demo_unverified` seed data only; not clinically validated)
 
@@ -80,7 +80,8 @@ Persistent source of truth for verified project status.
 - [x] **Controlled Medical Review System:** 3-step visual stepper (`Added → Medical Review → Approved`), reviewer role + 3 mandatory verification checkboxes, audit history API (`GET /api/documents/{doc_id}/reviews`)
 - [x] **Saved Guidance** (local offline bookmarks) + dedicated **Emergency Guidance** (`108` ambulance + EN/HI/MR red-flag table) + Developer diagnostics tucked cleanly inside Settings
 - [x] **v2.1 Role Separation:** Clean **Healthcare Worker** view (Voice + Text AI Assistant, read-only formatted Health Library, Saved Guidance, Emergency Guidance, simple Language/Theme Settings — zero technical jargon) + dedicated **Administrator / Reviewer Panel** (Document Ingestion, Knowledge Base, Medical Review, AI Evaluation, Model Configuration, System Logs `GET /api/admin/logs`, Offline Packages `.vedapkg.json`)
-- [x] Automated tests: `pytest backend/tests -v` → **34 passed** (`9.85s`) | `npm --prefix mobile test` → **4 passed** | `vite build` → **`1.08s`**
+- [x] **v2.2 Administrator Knowledge Base (`AdminKnowledgeBase.jsx`):** 4 KPI cards (`Documents`, `Verified sources`, `Pending review`, `Demo sources`), sanitized Markdown renderer with flattened legacy `#`/`---`/bullet rescue, built-in PDF viewer (`GET /api/documents/{doc_id}/file`) with page navigation & zoom (`80%–150%`), search + category + review-status filters, live upload progress bar (`XHR`), pre-ingestion preview, client+server SHA-256 duplicate detection, version history (`GET /api/documents/{doc_id}/versions`), validated HTTP(S) `source_url`, and reviewer identity/approval audit logs
+- [x] Automated tests: `pytest backend/tests -v` → **35 passed** (`11.49s`) | `npm --prefix mobile test` → **4 passed** | `vite build` → **`1.19s`**
 - [x] Production frontend build: `npm --prefix frontend run build` → **verified**
 
 - [x] Pulled **`bge-m3`** (`1.2 GB`) locally via Ollama, indexed `11/11` SQLite chunks, calibrated cosine threshold `>= 0.45` (unsupported max `0.309` vs supported min `0.624`)

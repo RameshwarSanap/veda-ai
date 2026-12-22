@@ -59,8 +59,19 @@ function splitTableRow(line) {
     .map((cell) => cell.trim());
 }
 
+function rescueFlattenedMarkdown(raw) {
+  let text = String(raw || "").replace(/\r\n/g, "\n");
+  // If an older document was ingested before newline preservation, restore block breaks
+  // before inline Markdown headings (##, ###), horizontal rules (---), and bullets ( - ).
+  text = text.replace(/([^\n])\s+(#{1,4}\s+)/g, "$1\n\n$2");
+  text = text.replace(/([^\n])\s+(---)\s+/g, "$1\n\n$2\n\n");
+  text = text.replace(/([:.!?])\s+([-*]\s+)/g, "$1\n$2");
+  text = text.replace(/([:.!?])\s+(\d+\.\s+)/g, "$1\n$2");
+  return text;
+}
+
 function parseBlocks(rawText) {
-  const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+  const lines = rescueFlattenedMarkdown(rawText).split("\n");
   const blocks = [];
   let i = 0;
 

@@ -78,6 +78,34 @@ export const api = {
       method: "POST",
       body: formData,
     }),
+  uploadDocumentWithProgress: (formData, onProgress) =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_BASE}/documents/upload`);
+      xhr.upload.onprogress = (evt) => {
+        if (evt.lengthComputable) {
+          onProgress?.(Math.round((evt.loaded / evt.total) * 100));
+        }
+      };
+      xhr.onload = () => {
+        let parsed = null;
+        try {
+          parsed = JSON.parse(xhr.responseText || "{}");
+        } catch {
+          parsed = null;
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(parsed);
+        } else {
+          reject(new Error(parsed?.detail || `Upload failed (${xhr.status})`));
+        }
+      };
+      xhr.onerror = () => reject(new Error("Network error while uploading document."));
+      xhr.send(formData);
+    }),
+  getDocumentVersions: (docId) =>
+    request(`/documents/${encodeURIComponent(docId)}/versions`),
+  documentFileUrl: (docId) => `${API_BASE}/documents/${encodeURIComponent(docId)}/file`,
   reviewDocument: (docId, payload) =>
     request(`/documents/${encodeURIComponent(docId)}/review`, {
       method: "POST",

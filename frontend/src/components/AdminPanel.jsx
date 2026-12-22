@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../services/api.js";
 import FormattedContent from "./FormattedContent.jsx";
+import AdminKnowledgeBase from "./AdminKnowledgeBase.jsx";
 import EvalView from "./EvalView.jsx";
 
 /**
@@ -289,50 +290,7 @@ export default function AdminPanel({
       )}
 
       {adminTab === "kb" && (
-        <>
-          <div className="page-header">
-            <div>
-              <h2>Knowledge Base Management</h2>
-              <p>Manage registered documents, SHA-256 checksums, chunks, versions, and archive obsolete entries.</p>
-            </div>
-          </div>
-          <div className="card doc-table-wrap">
-            <table className="doc-table">
-              <thead>
-                <tr>
-                  <th>Doc ID</th>
-                  <th>Title</th>
-                  <th>Category</th>
-                  <th>Status</th>
-                  <th>Pages / Chunks</th>
-                  <th>SHA-256</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {documents.map((doc) => (
-                  <tr key={doc.doc_id}>
-                    <td><code>{doc.doc_id}</code></td>
-                    <td><strong>{doc.title}</strong></td>
-                    <td>{doc.category}</td>
-                    <td>
-                      <span className={`badge ${doc.review_status === "approved" ? "badge-green" : "badge-amber"}`}>
-                        {doc.review_status}
-                      </span>
-                    </td>
-                    <td>{doc.page_count}p / {doc.chunk_count}c</td>
-                    <td><code>{doc.checksum.slice(0, 12)}…</code></td>
-                    <td>
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleArchive(doc.doc_id)}>
-                        Archive
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <AdminKnowledgeBase categories={categories} onRefreshAll={onRefreshAll} />
       )}
 
       {adminTab === "review" && (

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 
 from app.agents.workflow import stream_workflow_events
 
@@ -38,6 +38,7 @@ from app.schemas.api import (
     ChatResponse,
     DocumentDetail,
     DocumentSummary,
+    DocumentVersionItem,
     EvalSummary,
     HealthResponse,
     PackageImportResponse,
@@ -287,6 +288,7 @@ def list_documents(
                 so.name AS source_org,
                 hc.name AS category,
                 d.language,
+                d.source_url,
                 dv.version,
                 dv.publication_date,
                 dv.review_status,
@@ -319,6 +321,7 @@ def list_documents(
             page_count=int(r["page_count"]),
             chunk_count=int(r["chunk_count"]),
             file_name=r["file_name"],
+            source_url=str(r["source_url"] or ""),
             created_at=str(r["created_at"]),
         )
         for r in rows
@@ -337,6 +340,7 @@ def get_document(doc_id: str, request: Request) -> DocumentDetail:
                 so.name AS source_org,
                 hc.name AS category,
                 d.language,
+                d.source_url,
                 dv.id AS version_id,
                 dv.version,
                 dv.publication_date,
@@ -380,6 +384,7 @@ def get_document(doc_id: str, request: Request) -> DocumentDetail:
         page_count=int(row["page_count"]),
         chunk_count=int(row["chunk_count"]),
         file_name=row["file_name"],
+        source_url=str(row["source_url"] or ""),
         created_at=str(row["created_at"]),
         pages=[
             PageDetail(
@@ -403,6 +408,7 @@ async def upload_document(
     language: str = Form(default="auto"),
     version: str = Form(default="1.0"),
     publication_date: str = Form(default=""),
+    source_url: str = Form(default=""),
 ) -> UploadResponse:
     settings = _settings(request)
     if not file.filename:
@@ -417,6 +423,12 @@ async def upload_document(
             detail=f"File exceeds maximum allowed size ({settings.max_upload_bytes // (1024 * 1024)} MB).",
         )
 
+    safe_source_url = source_url.strip()
+    if safe_source_url and not (
+        safe_source_url.startswith("https://") or safe_source_url.startswith("http://")
+    ):
+        raise HTTPException(status_code=400, detail="Source URL must start with http:// or https://.")
+
     persisted = get_settings_map(settings.db_path)
     try:
         result = ingest_document_bytes(
@@ -430,6 +442,7 @@ async def upload_document(
             language=language,
             version=version,
             publication_date=publication_date,
+            source_url=safe_source_url,
             auto_embed=True,
             ollama_base_url=settings.ollama_base_url,
             preferred_embed_model=persisted.get("embedding_model", settings.ollama_embed_model),
@@ -528,6 +541,58 @@ def review_document(doc_id: str, payload: ReviewRequest, request: Request) -> Re
         reviewer=payload.reviewer.strip(),
         reviewed_at=now,
     )
+
+
+@router.get("/documents/{doc_id}/versions", response_model=list[DocumentVersionItem])
+def get_document_versions(doc_id: str, request: Request) -> list[DocumentVersionItem]:
+    settings = _settings(request)
+    with get_connection(settings.db_path) as conn:
+        exists = conn.execute("SELECT 1 FROM documents WHERE doc_id = ?", (doc_id,)).fetchone()
+        if not exists:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+        rows = conn.execute(
+            """
+            SELECT id, version, publication_date, checksum, file_name, review_status, is_current, created_at
+            FROM document_versions
+            WHERE doc_id = ?
+            ORDER BY id DESC
+            """,
+            (doc_id,),
+        ).fetchall()
+    return [
+        DocumentVersionItem(
+            id=int(r["id"]),
+            version=str(r["version"]),
+            publication_date=str(r["publication_date"] or ""),
+            checksum=str(r["checksum"]),
+            file_name=r["file_name"],
+            review_status=str(r["review_status"]),
+            is_current=bool(r["is_current"]),
+            created_at=str(r["created_at"]),
+        )
+        for r in rows
+    ]
+
+
+@router.get("/documents/{doc_id}/file")
+def get_document_file(doc_id: str, request: Request):
+    """Serve stored original local document (PDF/TXT/MD) safely for the built-in viewer."""
+    settings = _settings(request)
+    with get_connection(settings.db_path) as conn:
+        row = conn.execute(
+            "SELECT file_name FROM document_versions WHERE doc_id = ? AND is_current = 1",
+            (doc_id,),
+        ).fetchone()
+    if not row or not row["file_name"]:
+        raise HTTPException(status_code=404, detail="Original file is not stored for this document.")
+
+    docs_root = settings.docs_dir.resolve()
+    target = (docs_root / str(row["file_name"])).resolve()
+    if not str(target).startswith(str(docs_root)) or not target.is_file():
+        raise HTTPException(status_code=404, detail="Original file not found on disk.")
+
+    media_type = "application/pdf" if target.suffix.lower() == ".pdf" else "text/plain; charset=utf-8"
+    return FileResponse(target, media_type=media_type, filename=target.name)
 
 
 @router.get("/documents/{doc_id}/reviews", response_model=list[ReviewHistoryItem])

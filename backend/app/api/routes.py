@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
@@ -36,6 +37,12 @@ from app.schemas.api import (
     CategoryItem,
     ChatRequest,
     ChatResponse,
+    ConversationCreateRequest,
+    ConversationDetail,
+    ConversationMessageCreate,
+    ConversationMessageItem,
+    ConversationSummary,
+    ConversationUpdateRequest,
     DocumentDetail,
     DocumentSummary,
     DocumentVersionItem,
@@ -58,6 +65,234 @@ router = APIRouter(prefix="/api", tags=["veda-ai"])
 
 def _settings(request: Request) -> Settings:
     return request.app.state.settings
+
+
+@router.get("/conversations", response_model=list[ConversationSummary])
+def list_conversations(
+    request: Request,
+    q: str = Query(default="", max_length=200),
+) -> list[ConversationSummary]:
+    settings = _settings(request)
+    search = q.strip()
+    where = ""
+    params: list[object] = []
+    if search:
+        where = "WHERE c.title LIKE ? OR EXISTS (SELECT 1 FROM conversation_messages m2 WHERE m2.conv_id = c.conv_id AND m2.content LIKE ?)"
+        pat = f"%{search}%"
+        params.extend([pat, pat])
+
+    with get_connection(settings.db_path) as conn:
+        rows = conn.execute(
+            f"""
+            SELECT c.conv_id, c.title, c.is_pinned, c.language, c.model_tag,
+                   c.created_at, c.updated_at,
+                   (SELECT COUNT(*) FROM conversation_messages m WHERE m.conv_id = c.conv_id) AS msg_count
+            FROM conversations c
+            {where}
+            ORDER BY c.is_pinned DESC, c.updated_at DESC
+            LIMIT 100
+            """,
+            params,
+        ).fetchall()
+    return [
+        ConversationSummary(
+            conv_id=str(r["conv_id"]),
+            title=str(r["title"]),
+            is_pinned=bool(r["is_pinned"]),
+            language=str(r["language"]),
+            model_tag=str(r["model_tag"] or ""),
+            message_count=int(r["msg_count"]),
+            created_at=str(r["created_at"]),
+            updated_at=str(r["updated_at"]),
+        )
+        for r in rows
+    ]
+
+
+@router.post("/conversations", response_model=ConversationSummary)
+def create_conversation(payload: ConversationCreateRequest, request: Request) -> ConversationSummary:
+    settings = _settings(request)
+    conv_id = f"conv-{uuid.uuid4().hex[:12]}"
+    now = utc_now_iso()
+    title = payload.title.strip() or "New conversation"
+    with get_connection(settings.db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO conversations (conv_id, title, is_pinned, language, model_tag, created_at, updated_at)
+            VALUES (?, ?, 0, ?, ?, ?, ?)
+            """,
+            (conv_id, title, payload.language, payload.model_tag, now, now),
+        )
+    return ConversationSummary(
+        conv_id=conv_id,
+        title=title,
+        is_pinned=False,
+        language=payload.language,
+        model_tag=payload.model_tag,
+        message_count=0,
+        created_at=now,
+        updated_at=now,
+    )
+
+
+@router.get("/conversations/{conv_id}", response_model=ConversationDetail)
+def get_conversation(conv_id: str, request: Request) -> ConversationDetail:
+    settings = _settings(request)
+    with get_connection(settings.db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT conv_id, title, is_pinned, language, model_tag, created_at, updated_at
+            FROM conversations WHERE conv_id = ?
+            """,
+            (conv_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
+        msgs = conn.execute(
+            """
+            SELECT id, conv_id, role, content, citations_json, safety_status, safety_warning,
+                   disclaimer, detected_language, engine, latency_ms, abstained, created_at
+            FROM conversation_messages
+            WHERE conv_id = ?
+            ORDER BY id ASC
+            """,
+            (conv_id,),
+        ).fetchall()
+
+    items: list[ConversationMessageItem] = []
+    for m in msgs:
+        try:
+            raw_cits = json.loads(str(m["citations_json"] or "[]"))
+        except ValueError:
+            raw_cits = []
+        items.append(
+            ConversationMessageItem(
+                id=int(m["id"]),
+                conv_id=str(m["conv_id"]),
+                role=str(m["role"]),
+                content=str(m["content"]),
+                citations=raw_cits,
+                safety_status=str(m["safety_status"] or "ok"),
+                safety_warning=m["safety_warning"],
+                disclaimer=str(m["disclaimer"] or ""),
+                detected_language=str(m["detected_language"] or "en"),
+                engine=str(m["engine"] or ""),
+                latency_ms=float(m["latency_ms"] or 0.0),
+                abstained=bool(m["abstained"]),
+                created_at=str(m["created_at"]),
+            )
+        )
+    return ConversationDetail(
+        conv_id=str(row["conv_id"]),
+        title=str(row["title"]),
+        is_pinned=bool(row["is_pinned"]),
+        language=str(row["language"]),
+        model_tag=str(row["model_tag"] or ""),
+        message_count=len(items),
+        created_at=str(row["created_at"]),
+        updated_at=str(row["updated_at"]),
+        messages=items,
+    )
+
+
+@router.patch("/conversations/{conv_id}", response_model=ConversationSummary)
+def update_conversation(
+    conv_id: str,
+    payload: ConversationUpdateRequest,
+    request: Request,
+) -> ConversationSummary:
+    settings = _settings(request)
+    now = utc_now_iso()
+    with get_connection(settings.db_path) as conn:
+        row = conn.execute(
+            "SELECT conv_id, title, is_pinned, language, model_tag, created_at FROM conversations WHERE conv_id = ?",
+            (conv_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
+        new_title = payload.title.strip() if payload.title is not None else str(row["title"])
+        new_pinned = int(payload.is_pinned) if payload.is_pinned is not None else int(row["is_pinned"])
+        conn.execute(
+            "UPDATE conversations SET title = ?, is_pinned = ?, updated_at = ? WHERE conv_id = ?",
+            (new_title, new_pinned, now, conv_id),
+        )
+        msg_count = int(
+            conn.execute("SELECT COUNT(*) FROM conversation_messages WHERE conv_id = ?", (conv_id,)).fetchone()[0]
+        )
+    return ConversationSummary(
+        conv_id=conv_id,
+        title=new_title,
+        is_pinned=bool(new_pinned),
+        language=str(row["language"]),
+        model_tag=str(row["model_tag"] or ""),
+        message_count=msg_count,
+        created_at=str(row["created_at"]),
+        updated_at=now,
+    )
+
+
+@router.delete("/conversations/{conv_id}")
+def delete_conversation(conv_id: str, request: Request):
+    settings = _settings(request)
+    with get_connection(settings.db_path) as conn:
+        cur = conn.execute("DELETE FROM conversations WHERE conv_id = ?", (conv_id,))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
+    return {"deleted": True, "conv_id": conv_id}
+
+
+@router.post("/conversations/{conv_id}/messages", response_model=ConversationMessageItem)
+def append_conversation_message(
+    conv_id: str,
+    payload: ConversationMessageCreate,
+    request: Request,
+) -> ConversationMessageItem:
+    settings = _settings(request)
+    now = utc_now_iso()
+    citations_json = json.dumps([c.model_dump() for c in payload.citations], ensure_ascii=False)
+    with get_connection(settings.db_path) as conn:
+        row = conn.execute("SELECT conv_id FROM conversations WHERE conv_id = ?", (conv_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
+        cur = conn.execute(
+            """
+            INSERT INTO conversation_messages
+                (conv_id, role, content, citations_json, safety_status, safety_warning,
+                 disclaimer, detected_language, engine, latency_ms, abstained, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                conv_id,
+                payload.role,
+                payload.content,
+                citations_json,
+                payload.safety_status,
+                payload.safety_warning,
+                payload.disclaimer,
+                payload.detected_language,
+                payload.engine,
+                payload.latency_ms,
+                1 if payload.abstained else 0,
+                now,
+            ),
+        )
+        msg_id = int(cur.lastrowid)
+        conn.execute("UPDATE conversations SET updated_at = ? WHERE conv_id = ?", (now, conv_id))
+    return ConversationMessageItem(
+        id=msg_id,
+        conv_id=conv_id,
+        role=payload.role,
+        content=payload.content,
+        citations=payload.citations,
+        safety_status=payload.safety_status,
+        safety_warning=payload.safety_warning,
+        disclaimer=payload.disclaimer,
+        detected_language=payload.detected_language,
+        engine=payload.engine,
+        latency_ms=payload.latency_ms,
+        abstained=payload.abstained,
+        created_at=now,
+    )
 
 
 @router.get("/admin/logs", response_model=list[AuditLogItem])
@@ -135,12 +370,13 @@ def chat(payload: ChatRequest, request: Request) -> ChatResponse:
     settings = _settings(request)
     persisted = get_settings_map(settings.db_path)
     use_llm = payload.use_llm and persisted.get("use_local_llm", "true").lower() == "true"
+    selected_model = payload.model or persisted.get("ollama_model", settings.ollama_model)
     effective_req = payload.model_copy(update={"use_llm": use_llm})
     return run_rag_query(
         request=effective_req,
         settings=settings,
         retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
-        ollama_model=persisted.get("ollama_model", settings.ollama_model),
+        ollama_model=selected_model,
         embedding_model=persisted.get("embedding_model", settings.ollama_embed_model),
     )
 
@@ -151,6 +387,7 @@ def chat_stream(payload: ChatRequest, request: Request):
     settings = _settings(request)
     persisted = get_settings_map(settings.db_path)
     use_llm = payload.use_llm and persisted.get("use_local_llm", "true").lower() == "true"
+    selected_model = payload.model or persisted.get("ollama_model", settings.ollama_model)
     effective_req = payload.model_copy(update={"use_llm": use_llm})
 
     def _event_generator():
@@ -158,7 +395,7 @@ def chat_stream(payload: ChatRequest, request: Request):
             request=effective_req,
             settings=settings,
             retrieval_mode=persisted.get("retrieval_mode", "hybrid"),
-            ollama_model=persisted.get("ollama_model", settings.ollama_model),
+            ollama_model=selected_model,
             embedding_model=persisted.get("embedding_model", settings.ollama_embed_model),
         ):
             name = evt["event"]

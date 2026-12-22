@@ -61,12 +61,14 @@ function splitTableRow(line) {
 
 function rescueFlattenedMarkdown(raw) {
   let text = String(raw || "").replace(/\r\n/g, "\n");
-  // If an older document was ingested before newline preservation, restore block breaks
-  // before inline Markdown headings (##, ###), horizontal rules (---), and bullets ( - ).
+  // Restore block breaks for any legacy single-line Markdown stored before newline preservation.
   text = text.replace(/([^\n])\s+(#{1,4}\s+)/g, "$1\n\n$2");
+  text = text.replace(/([^\n])\s+(>\s+)/g, "$1\n\n$2");
   text = text.replace(/([^\n])\s+(---)\s+/g, "$1\n\n$2\n\n");
   text = text.replace(/([:.!?])\s+([-*]\s+)/g, "$1\n$2");
   text = text.replace(/([:.!?])\s+(\d+\.\s+)/g, "$1\n$2");
+  // Remove stray space before punctuation right after inline citations (e.g. "[1] ." -> "[1].").
+  text = text.replace(/(\[\d+\])\s+([.,;:!?])/g, "$1$2");
   return text;
 }
 

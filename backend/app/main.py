@@ -46,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "http://localhost:8010",
         ],
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type"],
     )
 

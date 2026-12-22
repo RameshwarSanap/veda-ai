@@ -40,11 +40,12 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }),
-  chatStream: async (payload, handlers = {}) => {
+  chatStream: async (payload, handlers = {}, signal = undefined) => {
     const res = await fetch(`${API_BASE}/chat/stream`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal,
     });
     if (!res.ok || !res.body) {
       throw new Error(`Streaming request failed (${res.status})`);
@@ -116,6 +117,32 @@ export const api = {
     request(`/documents/${encodeURIComponent(docId)}/reviews`),
   getAdminLogs: (limit = 100) =>
     request(`/admin/logs?limit=${encodeURIComponent(String(limit))}`),
+  listConversations: (q = "") =>
+    request(`/conversations${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  createConversation: (payload) =>
+    request("/conversations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getConversation: (convId) =>
+    request(`/conversations/${encodeURIComponent(convId)}`),
+  updateConversation: (convId, payload) =>
+    request(`/conversations/${encodeURIComponent(convId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  deleteConversation: (convId) =>
+    request(`/conversations/${encodeURIComponent(convId)}`, {
+      method: "DELETE",
+    }),
+  appendConversationMessage: (convId, payload) =>
+    request(`/conversations/${encodeURIComponent(convId)}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
   reindexEmbeddings: () =>
     request("/embeddings/reindex", {
       method: "POST",

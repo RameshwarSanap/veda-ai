@@ -31,6 +31,7 @@ class ChatRequest(BaseModel):
     top_k: int = Field(default=4, ge=1, le=10)
     use_llm: bool = Field(default=True)
     approved_only: bool = Field(default=False)
+    model: str | None = Field(default=None, max_length=120)
 
 
 class WorkflowStep(BaseModel):
@@ -268,6 +269,73 @@ class AuditLogItem(BaseModel):
     event_type: str
     detail: str
     created_at: str
+
+
+class ConversationSummary(BaseModel):
+    """Persistent local conversation metadata for the collapsible sidebar."""
+
+    conv_id: str
+    title: str
+    is_pinned: bool = False
+    language: str = "auto"
+    model_tag: str = ""
+    message_count: int = 0
+    created_at: str
+    updated_at: str
+
+
+class ConversationMessageItem(BaseModel):
+    """Single persisted chat message inside a conversation."""
+
+    id: int
+    conv_id: str
+    role: str
+    content: str
+    citations: list[Citation] = Field(default_factory=list)
+    safety_status: str = "ok"
+    safety_warning: str | None = None
+    disclaimer: str = ""
+    detected_language: str = "en"
+    engine: str = ""
+    latency_ms: float = 0.0
+    abstained: bool = False
+    created_at: str
+
+
+class ConversationDetail(ConversationSummary):
+    """Full conversation including ordered message history."""
+
+    messages: list[ConversationMessageItem] = Field(default_factory=list)
+
+
+class ConversationCreateRequest(BaseModel):
+    """Payload to create a new persistent conversation."""
+
+    title: str = Field(default="New conversation", min_length=1, max_length=120)
+    language: str = Field(default="auto", pattern="^(auto|en|hi|mr)$")
+    model_tag: str = Field(default="", max_length=120)
+
+
+class ConversationUpdateRequest(BaseModel):
+    """Rename or pin/unpin an existing conversation."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    is_pinned: bool | None = None
+
+
+class ConversationMessageCreate(BaseModel):
+    """Persist a user or assistant message."""
+
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., max_length=20000)
+    citations: list[Citation] = Field(default_factory=list)
+    safety_status: str = Field(default="ok", max_length=40)
+    safety_warning: str | None = None
+    disclaimer: str = ""
+    detected_language: str = "en"
+    engine: str = ""
+    latency_ms: float = 0.0
+    abstained: bool = False
 
 
 class OllamaStatus(BaseModel):

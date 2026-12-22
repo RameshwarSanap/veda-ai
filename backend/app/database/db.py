@@ -116,6 +116,36 @@ CREATE TABLE IF NOT EXISTS audit_records (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS conversations (
+    conv_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    is_pinned INTEGER NOT NULL DEFAULT 0,
+    language TEXT NOT NULL DEFAULT 'auto',
+    model_tag TEXT DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS conversation_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    conv_id TEXT NOT NULL,
+    role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
+    content TEXT NOT NULL,
+    citations_json TEXT DEFAULT '[]',
+    safety_status TEXT DEFAULT 'ok',
+    safety_warning TEXT,
+    disclaimer TEXT DEFAULT '',
+    detected_language TEXT DEFAULT 'en',
+    engine TEXT DEFAULT '',
+    latency_ms REAL DEFAULT 0,
+    abstained INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (conv_id) REFERENCES conversations(conv_id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_conv_messages_conv_id ON conversation_messages(conv_id);
+CREATE INDEX IF NOT EXISTS idx_conversations_updated ON conversations(is_pinned DESC, updated_at DESC);
+
 CREATE INDEX IF NOT EXISTS idx_chunks_doc_id ON document_chunks(doc_id);
 CREATE INDEX IF NOT EXISTS idx_pages_doc_id ON document_pages(doc_id);
 CREATE INDEX IF NOT EXISTS idx_versions_doc_id ON document_versions(doc_id);

@@ -54,7 +54,8 @@ def evaluate_answer_grounding(
         return ""
 
     cleaned = INLINE_CITE_RE.sub(_check_ref, answer_text)
-    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned).strip()
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"(\[\d+\])\s+([.,;:!?])", r"\1\2", cleaned).strip()
 
     joined_evidence = " ".join(chunk.content for chunk in chunks)
     cross_lingual = (
